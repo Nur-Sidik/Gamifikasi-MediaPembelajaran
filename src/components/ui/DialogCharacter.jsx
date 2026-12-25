@@ -1,35 +1,90 @@
 import { useEffect, useState } from 'react'
+import { Crown, Sparkles, UserRound, ShieldAlert, Skull } from 'lucide-react'
 
 const EXPRESSIONS = ['idle', 'blink', 'talk1', 'talk2']
 const BASE = import.meta.env.BASE_URL
 
+function NeutralPortrait({ role, speaker, isTalking }) {
+    const config = {
+        princess: {
+            Icon: Crown,
+            ring: 'border-pink-300/60 bg-pink-500/20 text-pink-200',
+            subtitle: 'Putri Kerajaan',
+        },
+        villager: {
+            Icon: UserRound,
+            ring: 'border-emerald-300/60 bg-emerald-500/20 text-emerald-200',
+            subtitle: 'Warga Desa',
+        },
+        fairy: {
+            Icon: Sparkles,
+            ring: 'border-cyan-300/60 bg-cyan-400/20 text-cyan-200',
+            subtitle: 'Peri Pemandu',
+        },
+        monster: {
+            Icon: ShieldAlert,
+            ring: 'border-amber-300/60 bg-amber-500/20 text-amber-200',
+            subtitle: 'Penjaga Wilayah',
+        },
+        boss: {
+            Icon: Skull,
+            ring: 'border-rose-300/60 bg-rose-600/25 text-rose-200',
+            subtitle: 'Boss Evaluasi',
+        },
+    }[role] || {
+        Icon: UserRound,
+        ring: 'border-white/30 bg-white/10 text-white/80',
+        subtitle: 'Tokoh Cerita',
+    }
+
+    const IconComponent = config.Icon
+
+    return (
+        <div
+            className={`mb-8 flex flex-col items-center justify-center rounded-3xl border-2 px-8 py-7 backdrop-blur-md shadow-2xl transition-transform duration-200 ${config.ring} ${
+                isTalking ? 'scale-105' : 'scale-100'
+            }`}
+        >
+            <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-current/40 bg-slate-950/40">
+                <IconComponent className="h-12 w-12" />
+            </div>
+            <p className="mt-3 text-xl font-extrabold text-white">{speaker}</p>
+            <p className="text-base font-semibold opacity-85">{config.subtitle}</p>
+        </div>
+    )
+}
+
 export default function DialogCharacter({
-    characterId = 'female', // 'male' | 'female' | 'fairy' | 'monster_1' ...
-    animated = true,        // true = 4 ekspresi, false = 1 gambar statis (monster)
+    role = 'hero',
+    speaker = '',
+    characterId = 'male',
+    animated = true,
     isTalking = false,
     className = '',
 }) {
     const [frame, setFrame] = useState('idle')
     const [imgError, setImgError] = useState(false)
 
-    // Reset error setiap ganti karakter
+    // Narator tidak menampilkan gambar karakter
+    const shouldHide = role === 'narrator'
+    // Putri dan warga menggunakan placeholder netral (bukan avatar pemain)
+    const useNeutralOnly = role === 'villager' || role === 'princess'
+
     useEffect(() => {
         setImgError(false)
         setFrame('idle')
-    }, [characterId])
+    }, [characterId, role])
 
-    // Preload 4 ekspresi khusus karakter yang beranimasi
     useEffect(() => {
-        if (!animated) return
+        if (shouldHide || useNeutralOnly || !animated) return
         EXPRESSIONS.forEach((exp) => {
             const img = new Image()
             img.src = `${BASE}characters/${characterId}_${exp}.webp`
         })
-    }, [characterId, animated])
+    }, [characterId, animated, shouldHide, useNeutralOnly])
 
-    // Animasi mulut bicara
     useEffect(() => {
-        if (!animated || !isTalking) {
+        if (shouldHide || useNeutralOnly || !animated || !isTalking) {
             setFrame('idle')
             return
         }
@@ -43,11 +98,10 @@ export default function DialogCharacter({
         }, 140)
 
         return () => clearInterval(talkInterval)
-    }, [isTalking, animated])
+    }, [isTalking, animated, shouldHide, useNeutralOnly])
 
-    // Kedip mata acak saat diam
     useEffect(() => {
-        if (!animated) return
+        if (shouldHide || useNeutralOnly || !animated) return
         let blinkTimeout
         let resetTimeout
 
@@ -71,29 +125,27 @@ export default function DialogCharacter({
             clearTimeout(blinkTimeout)
             clearTimeout(resetTimeout)
         }
-    }, [isTalking, animated])
+    }, [isTalking, animated, shouldHide, useNeutralOnly])
+
+    if (shouldHide) {
+        return null
+    }
+
+    if (useNeutralOnly || imgError) {
+        return <NeutralPortrait role={role} speaker={speaker} isTalking={isTalking} />
+    }
 
     const src = animated
         ? `${BASE}characters/${characterId}_${frame}.webp`
         : `${BASE}characters/${characterId}.webp`
 
-    // Placeholder aman sementara sebelum gambar Peri / Monster di-generate
-    if (imgError) {
-        return (
-            <div className="flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white/10 border-2 border-dashed border-white/30 text-center px-3 text-xs font-bold text-white/75 mb-6">
-                Aset &ldquo;{characterId}&rdquo; belum dipasang
-            </div>
-        )
-    }
-
     return (
         <img
             src={src}
-            alt={`Karakter ${characterId}`}
+            alt={`Karakter ${speaker || characterId}`}
             draggable={false}
             onError={() => setImgError(true)}
-            className={`select-none object-contain ${!animated && isTalking ? 'scale-[1.03]' : 'scale-100'
-                } ${className}`}
+            className={`select-none object-contain ${!animated && isTalking ? 'scale-[1.03]' : 'scale-100'} ${className}`}
         />
     )
 }
