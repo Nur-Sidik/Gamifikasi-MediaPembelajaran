@@ -1,53 +1,54 @@
 import { useRef, useState } from 'react'
 
-export default function VirtualJoystick({ onMove, size = 96 }) {
+export default function VirtualJoystick({
+    size = 86,
+    disabled = false,
+    onMove,
+}) {
     const baseRef = useRef(null)
+    const activePointerId = useRef(null)
     const [knob, setKnob] = useState({ x: 0, y: 0 })
-    const activeIdRef = useRef(null)
-
     const maxRadius = size / 2 - 16
 
     const updateFromPointer = (clientX, clientY) => {
-        const rect = baseRef.current?.getBoundingClientRect()
-        if (!rect) return
+        const el = baseRef.current
+        if (!el) return
+        const rect = el.getBoundingClientRect()
+        // Kompensasi scale dari StageFrame agar koordinat sentuh akurat di HP & Laptop
+        const renderScale = rect.width / size || 1
 
-        const centerX = rect.left + rect.width / 2
-        const centerY = rect.top + rect.height / 2
-        const rawX = clientX - centerX
-        const rawY = clientY - centerY
-        const dist = Math.hypot(rawX, rawY)
+        const cx = rect.left + rect.width / 2
+        const cy = rect.top + rect.height / 2
 
-        const clampedDist = Math.min(dist, maxRadius)
-        const angle = Math.atan2(rawY, rawX)
-        const offsetX = dist === 0 ? 0 : Math.cos(angle) * clampedDist
-        const offsetY = dist === 0 ? 0 : Math.sin(angle) * clampedDist
+        let dx = (clientX - cx) / renderScale
+        let dy = (clientY - cy) / renderScale
+        const dist = Math.hypot(dx, dy)
 
-        setKnob({ x: offsetX, y: offsetY })
+        if (dist > maxRadius) {
+            dx = (dx / dist) * maxRadius
+            dy = (dy / dist) * maxRadius
+        }
 
-        // Kirim vektor arah ter-normalisasi (-1 sampai 1)
-        onMove?.({
-            x: maxRadius ? offsetX / maxRadius : 0,
-            y: maxRadius ? offsetY / maxRadius : 0,
-        })
+        setKnob({ x: dx, y: dy })
+        onMove?.({ x: dx / maxRadius, y: dy / maxRadius })
     }
 
     const handlePointerDown = (e) => {
+        if (disabled) return
         e.stopPropagation()
-        activeIdRef.current = e.pointerId
-        e.currentTarget.setPointerCapture?.(e.pointerId)
+        activePointerId.current = e.pointerId
+        e.currentTarget.setPointerCapture(e.pointerId)
         updateFromPointer(e.clientX, e.clientY)
     }
 
     const handlePointerMove = (e) => {
-        if (activeIdRef.current !== e.pointerId) return
-        e.stopPropagation()
+        if (disabled || activePointerId.current !== e.pointerId) return
         updateFromPointer(e.clientX, e.clientY)
     }
 
-    const handlePointerEnd = (e) => {
-        if (activeIdRef.current !== e.pointerId) return
-        e.stopPropagation()
-        activeIdRef.current = null
+    const handlePointerUp = (e) => {
+        if (activePointerId.current !== e.pointerId) return
+        activePointerId.current = null
         setKnob({ x: 0, y: 0 })
         onMove?.({ x: 0, y: 0 })
     }
@@ -57,20 +58,18 @@ export default function VirtualJoystick({ onMove, size = 96 }) {
             ref={baseRef}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
-            style={{ width: size, height: size, touchAction: 'none' }}
-            className="relative rounded-full bg-slate-950/45 border-2 border-white/30 backdrop-blur-sm flex items-center justify-center shadow-xl select-none"
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            style={{ width: `${size}px`, height: `${size}px`, touchAction: 'none' }}
+            className={`relative rounded-full border-2 border-white/30 bg-slate-950/55 backdrop-blur-sm flex items-center justify-center shadow-lg transition-opacity ${disabled ? 'opacity-40 pointer-events-none' : 'opacity-100 cursor-grab active:cursor-grabbing'
+                }`}
         >
-            {/* Tanda arah halus */}
-            <div className="absolute inset-2 rounded-full border border-white/15 pointer-events-none" />
-
-            {/* Tuas analog tengah */}
+            <div className="w-10 h-10 rounded-full border border-white/15 pointer-events-none" />
             <div
                 style={{
                     transform: `translate(${knob.x}px, ${knob.y}px)`,
                 }}
-                className="w-10 h-10 rounded-full bg-amber-400/90 border-2 border-white shadow-lg pointer-events-none transition-transform duration-75"
+                className="absolute w-9 h-9 rounded-full bg-amber-400 border-2 border-white shadow-md pointer-events-none"
             />
         </div>
     )
