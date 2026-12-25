@@ -9,7 +9,7 @@ export const LEVELS = [
         isBoss: false,
         // Koordinat pin (%) di atas kanvas peta Pulau Jawa (1000 x 500)
         x: 11,
-        y: 44,
+        y: 41,
         monster: 'Slime Kubik',
         summary: 'Semua rusuk sama panjang. Pelajari sifat sisi, rusuk, luas permukaan, dan volume kubus.',
         formulas: [
@@ -25,8 +25,8 @@ export const LEVELS = [
         color: 0x34d399,
         accent: '#34d399',
         isBoss: false,
-        x: 21,
-        y: 38,
+        x: 19,
+        y: 33,
         monster: 'Golem Kotak',
         summary: 'Memiliki panjang, lebar, dan tinggi berbeda dengan 6 sisi persegi panjang berpasangan.',
         formulas: [
@@ -42,8 +42,8 @@ export const LEVELS = [
         color: 0xfbbf24,
         accent: '#fbbf24',
         isBoss: false,
-        x: 34,
-        y: 54,
+        x: 28,
+        y: 48,
         monster: 'Penjaga Prisma',
         summary: 'Bangun ruang dengan alas dan tutup kongruen serta sisi tegak berbentuk persegi panjang.',
         formulas: [
@@ -59,8 +59,8 @@ export const LEVELS = [
         color: 0xf472b6,
         accent: '#f472b6',
         isBoss: false,
-        x: 56,
-        y: 48,
+        x: 50,
+        y: 47,
         monster: 'Roh Piramid Tiga',
         summary: 'Limas beralas segitiga dengan 3 sisi tegak yang bertemu di satu titik puncak.',
         formulas: [
@@ -76,7 +76,7 @@ export const LEVELS = [
         color: 0xa78bfa,
         accent: '#a78bfa',
         isBoss: false,
-        x: 82,
+        x: 76,
         y: 57,
         monster: 'Titan Limas',
         summary: 'Limas beralas segiempat yang kokoh dengan 4 sisi tegak segitiga menuju titik puncak.',
@@ -93,8 +93,8 @@ export const LEVELS = [
         color: 0xfb7185,
         accent: '#fb7185',
         isBoss: true,
-        x: 58,
-        y: 65,
+        x: 52,
+        y: 59,
         monster: 'Raja Geometri',
         summary: 'Pertarungan akhir! Selesaikan seluruh tantangan gabungan bangun ruang sisi datar.',
         formulas: [
