@@ -4,6 +4,17 @@ import { saveData, loadData, removeData } from '../utils/storage'
 const STORAGE_KEY = 'geoventure_state_v2'
 const INITIAL_HP = 5
 
+const LEGACY_PHASE_MAP = {
+    context: 'story',
+    explain: 'discover',
+    example: 'quiz',
+}
+
+function normalizePhase(phase) {
+    if (!phase) return 'story'
+    return LEGACY_PHASE_MAP[phase] || phase
+}
+
 const DEFAULT_STATE = {
     score: 0,
     evalScore: 0,
@@ -25,10 +36,17 @@ const GameContext = createContext(null)
 
 export function GameProvider({ children }) {
     const saved = loadData(STORAGE_KEY, {}) || {}
+    const normalizedSavedCp =
+        saved.checkpoint && typeof saved.checkpoint === 'object'
+            ? {
+                  levelId: saved.checkpoint.levelId,
+                  phase: normalizePhase(saved.checkpoint.phase),
+              }
+            : DEFAULT_STATE.checkpoint
 
     const [screen, setScreen] = useState('cover')
     const [currentLevelId, setCurrentLevelId] = useState(
-        saved.checkpoint?.levelId ?? null
+        normalizedSavedCp?.levelId ?? null
     )
     const [lastMapLevelId, setLastMapLevelId] = useState(
         typeof saved.lastMapLevelId === 'number'
@@ -80,13 +98,8 @@ export function GameProvider({ children }) {
     const [muted, setMuted] = useState(
         typeof saved.muted === 'boolean' ? saved.muted : DEFAULT_STATE.muted
     )
-    const [checkpoint, setCheckpoint] = useState(
-        saved.checkpoint && typeof saved.checkpoint === 'object'
-            ? saved.checkpoint
-            : DEFAULT_STATE.checkpoint
-    )
+    const [checkpoint, setCheckpoint] = useState(normalizedSavedCp)
 
-    // Simpan otomatis setiap ada perubahan progres ke localStorage
     useEffect(() => {
         saveData(STORAGE_KEY, {
             score,
@@ -143,11 +156,10 @@ export function GameProvider({ children }) {
     }
 
     const saveCheckpoint = (levelId, phase = 'story') => {
-        setCheckpoint({ levelId, phase })
+        setCheckpoint({ levelId, phase: normalizePhase(phase) })
         setLastMapLevelId(levelId)
     }
 
-    // Lanjut dari Cover: langsung ke checkpoint aktif (jika ada), atau ke Peta
     const resumeProgress = () => {
         if (hp <= 0) {
             setHp(DEFAULT_STATE.maxHp)
@@ -191,7 +203,6 @@ export function GameProvider({ children }) {
     const completeLevel = (levelId) => {
         setLastMapLevelId(levelId)
         setCompletedLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
-        // Bersihkan checkpoint mid-level karena wilayah ini sudah tuntas
         setCheckpoint(null)
 
         const nextLevel = levelId + 1
@@ -214,7 +225,6 @@ export function GameProvider({ children }) {
 
     const toggleMute = () => setMuted((prev) => !prev)
 
-    // Mulai ulang bersih dari awal (dipicu saat menekan "Mulai Lagi")
     const startNewGame = () => {
         removeData(STORAGE_KEY)
         setScore(DEFAULT_STATE.score)

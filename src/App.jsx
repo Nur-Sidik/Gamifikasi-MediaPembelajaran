@@ -5,7 +5,8 @@ import {
     MessageCircle,
     ChevronLeft,
     ChevronRight,
-    Lightbulb,
+    HelpCircle,
+    X,
 } from 'lucide-react'
 import { useGame } from './context/GameContext'
 import StageFrame from './components/layout/StageFrame'
@@ -41,6 +42,27 @@ const ROLE_STYLES = {
     villager: { label: 'Warga', badge: 'bg-emerald-400 text-slate-950' },
     monster: { label: 'Penjaga', badge: 'bg-amber-500 text-slate-950' },
     boss: { label: 'Boss Akhir', badge: 'bg-rose-600 text-white' },
+}
+
+function GiftBoxBadge() {
+    return (
+        <div className="mb-8 flex flex-col items-center rounded-2xl bg-slate-950/65 border-2 border-amber-300/60 px-5 py-4 backdrop-blur-md shadow-2xl">
+            <svg viewBox="0 0 130 118" className="w-28 h-24">
+                <polygon points="28,38 86,38 110,18 52,18" fill="#7dd3fc" stroke="#ffffff" strokeWidth="2.5" />
+                <rect x="28" y="38" width="58" height="58" fill="#38bdf8" stroke="#ffffff" strokeWidth="2.5" />
+                <polygon points="86,38 110,18 110,76 86,96" fill="#0284c7" stroke="#ffffff" strokeWidth="2.5" />
+                {/* Pita kado */}
+                <rect x="52" y="38" width="10" height="58" fill="#f43f5e" />
+                <polygon points="52,38 62,38 86,18 76,18" fill="#fb7185" />
+                <text x="57" y="113" textAnchor="middle" fill="#fde047" fontSize="15" fontWeight="800">
+                    10 cm
+                </text>
+            </svg>
+            <span className="text-lg font-extrabold text-amber-200 mt-1">
+                Kotak Kado Kubus
+            </span>
+        </div>
+    )
 }
 
 export default function App() {
@@ -88,9 +110,9 @@ export default function App() {
     const [isTyping, setIsTyping] = useState(false)
     const [selectedChoice, setSelectedChoice] = useState(null)
 
-    // State tahap example (coba dulu sebelum buka pembahasan)
-    const [exampleAttempt, setExampleAttempt] = useState('')
-    const [exampleRevealed, setExampleRevealed] = useState(false)
+    // Modal opsional "Butuh Contoh?" di tahap Tantangan
+    const [showExampleModal, setShowExampleModal] = useState(false)
+    const [showExampleSteps, setShowExampleSteps] = useState(false)
 
     // State transisi awan & toast checkpoint
     const [cloudStage, setCloudStage] = useState('idle')
@@ -108,12 +130,18 @@ export default function App() {
     const phaseList = activeLevel.isBoss ? BOSS_PHASES : STANDARD_PHASES
     const currentPhaseIdx = Math.max(0, phaseList.findIndex((p) => p.id === phase))
     const currentPhaseMeta = phaseList[currentPhaseIdx] || phaseList[0]
-    const currentDiscussion =
-        activeMaterial.discussions?.[phase] || 'Diskusikan dengan temanmu!'
+
+    // Ajakan diskusi HANYA muncul di Temukan Rumus (discover) & Refleksi (reflect)
+    const showDiscussion = phase === 'discover' || phase === 'reflect'
+    const currentDiscussion = showDiscussion
+        ? activeMaterial.discussions?.[phase] || 'Diskusikan dengan temanmu!'
+        : ''
 
     const currentGuess = guesses[activeLevel.id] || ''
     const currentReflection = reflections[activeLevel.id] || ''
     const isLevelDiscovered = discoveredLevels.includes(activeLevel.id)
+    const isLastStoryLine = dialogIndex >= activeStories.length - 1
+    const showGuessInStory = !activeLevel.isBoss && isLastStoryLine && Boolean(activeMaterial.guessPrompt)
 
     const hasProgress =
         score !== 0 ||
@@ -135,7 +163,6 @@ export default function App() {
           )?.label || checkpoint.phase
         : ''
 
-    // Preload peta & awan
     useEffect(() => {
         ;['java-map.webp', 'cloud1.webp', 'cloud2.webp'].forEach((file) => {
             const img = new Image()
@@ -143,18 +170,15 @@ export default function App() {
         })
     }, [])
 
-    // Reset pilihan pendapat saat pindah baris cerita atau level
     useEffect(() => {
         setSelectedChoice(null)
     }, [dialogIndex, currentLevelId, phase])
 
-    // Reset state contoh soal saat pindah level
     useEffect(() => {
-        setExampleAttempt('')
-        setExampleRevealed(false)
-    }, [currentLevelId])
+        setShowExampleModal(false)
+        setShowExampleSteps(false)
+    }, [currentLevelId, phase])
 
-    // Efek ketik (typewriter) untuk dialog dan balasan pilihan pendapat
     const activeDialogText = selectedChoice
         ? selectedChoice.reply
         : currentDialog?.text || ''
@@ -176,7 +200,7 @@ export default function App() {
                 clearInterval(timer)
                 setIsTyping(false)
             }
-        }, 22)
+        }, 20)
 
         return () => clearInterval(timer)
     }, [screen, phase, dialogIndex, activeDialogText])
@@ -200,7 +224,11 @@ export default function App() {
             navigate('map')
             return
         }
-        goToPhase(phaseList[currentPhaseIdx - 1].id)
+        const prevId = phaseList[currentPhaseIdx - 1].id
+        if (prevId === 'story') {
+            setDialogIndex(Math.max(0, activeStories.length - 1))
+        }
+        goToPhase(prevId)
     }
 
     const handleNextPhase = () => {
@@ -234,12 +262,9 @@ export default function App() {
         setPhase('story')
         setDialogIndex(0)
         setSelectedChoice(null)
-        setExampleAttempt('')
-        setExampleRevealed(false)
         startNewGame()
     }
 
-    // Transisi awan pelan & sinematik
     const handleOpenLevel = (lvl) => {
         if (cloudStage !== 'idle') return
         playSound('click', muted)
@@ -248,7 +273,6 @@ export default function App() {
 
         setTimeout(() => {
             setCloudStage('covered')
-            // Jika wilayah ini punya checkpoint aktif, langsung lanjut ke tahap terakhirnya
             const startPhase =
                 checkpoint && checkpoint.levelId === lvl.id ? checkpoint.phase : 'story'
             setPhase(startPhase)
@@ -267,6 +291,20 @@ export default function App() {
         }, 3150)
     }
 
+    const handleSkipStory = () => {
+        if (activeLevel.isBoss) {
+            goToPhase('quiz', true)
+            return
+        }
+        // Lompat langsung ke baris terakhir agar murid tetap memilih dugaan
+        if (!isLastStoryLine) {
+            setDialogIndex(activeStories.length - 1)
+            playSound('click', muted)
+        } else if (currentGuess.trim()) {
+            goToPhase('explore', true)
+        }
+    }
+
     const handleNextDialog = () => {
         if (isTyping && activeDialogText) {
             setDisplayedText(activeDialogText)
@@ -278,11 +316,14 @@ export default function App() {
             return
         }
 
-        if (dialogIndex < activeStories.length - 1) {
+        if (!isLastStoryLine) {
             setDialogIndex((prev) => prev + 1)
             playSound('click', muted)
         } else {
-            const afterStory = activeLevel.isBoss ? 'quiz' : 'context'
+            if (showGuessInStory && !currentGuess.trim()) {
+                return
+            }
+            const afterStory = activeLevel.isBoss ? 'quiz' : 'explore'
             goToPhase(afterStory, true)
         }
     }
@@ -290,11 +331,10 @@ export default function App() {
     const handleRespawnCheckpoint = () => {
         const savedCp = respawnFromCheckpoint()
         if (savedCp) {
-            setPhase(savedCp.phase || (activeLevel.isBoss ? 'quiz' : 'context'))
+            setPhase(savedCp.phase || (activeLevel.isBoss ? 'quiz' : 'explore'))
         }
     }
 
-    // Poin & nyawa HANYA dihitung pada percobaan pertama tiap paket kuis
     const handleCheckQuiz = ({ correctCount, wrongCount, isFirstAttempt }) => {
         if (!isFirstAttempt) return
 
@@ -313,12 +353,10 @@ export default function App() {
         : null
 
     const needsChoiceFirst = Boolean(currentDialog?.choices && !selectedChoice && !isTyping)
+    const needsGuessFirst = Boolean(showGuessInStory && !currentGuess.trim() && !isTyping)
 
-    // Kunci tombol Lanjut jika tahap wajib belum diisi/diselesaikan
     const canGoNext = (() => {
-        if (phase === 'context') return currentGuess.trim().length > 0
         if (phase === 'discover') return activeLevel.id !== 1 || isLevelDiscovered
-        if (phase === 'example') return exampleRevealed
         return true
     })()
 
@@ -345,7 +383,6 @@ export default function App() {
                             Petualangan menyelamatkan Pulau Jawa dengan memahami Bangun Ruang Sisi Datar.
                         </p>
 
-                        {/* Pemilih Karakter Petualang */}
                         <div className="flex items-center justify-center gap-5">
                             {[
                                 { id: 'male', label: 'Petualang Pria' },
@@ -377,7 +414,6 @@ export default function App() {
                             })}
                         </div>
 
-                        {/* Info Progres / Checkpoint Tersimpan */}
                         {hasProgress && (
                             <div className="px-5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-100 text-lg font-bold">
                                 {checkpointLevel
@@ -496,7 +532,7 @@ export default function App() {
                     </>
                 )}
 
-                {/* HALAMAN LEVEL: 8 LANGKAH PEMBELAJARAN RME */}
+                {/* HALAMAN LEVEL: 5 LANGKAH RINGKAS */}
                 {screen === 'level' && (
                     <>
                         {/* Header Bar Wilayah + Indikator Langkah */}
@@ -531,7 +567,7 @@ export default function App() {
                             </div>
                         </div>
 
-                        {/* TAHAP 1: STORY */}
+                        {/* LANGKAH 1: CERITA & DUGAAN */}
                         {phase === 'story' && currentDialog && (
                             <div className="relative flex-1 min-h-0 rounded-2xl border border-white/20 overflow-hidden flex flex-col justify-end shadow-2xl">
                                 <img
@@ -548,8 +584,8 @@ export default function App() {
                                     }`}
                                 />
 
-                                {/* Karakter / Tokoh */}
-                                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-[225px] z-10 flex items-end justify-center">
+                                {/* Tokoh + Ilustrasi Kotak Kado pada baris akhir Wilayah 1 */}
+                                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-[250px] z-10 flex items-end justify-center gap-6">
                                     <DialogCharacter
                                         role={currentDialog.role}
                                         speaker={currentDialog.speaker}
@@ -562,13 +598,14 @@ export default function App() {
                                         }
                                         animated={currentDialog.role === 'fairy' || currentDialog.role === 'hero'}
                                         isTalking={isTyping}
-                                        className="h-[92%] max-h-[380px] w-auto animate-breathe drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)]"
+                                        className="h-[92%] max-h-[340px] w-auto animate-breathe drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)]"
                                     />
+                                    {activeLevel.id === 1 && showGuessInStory && <GiftBoxBadge />}
                                 </div>
 
-                                {/* Kotak Dialog */}
+                                {/* Kotak Dialog Ringkas + Tombol Dugaan di Baris Akhir */}
                                 <div className="relative z-20 w-full max-w-[1060px] mx-auto px-4 pb-4">
-                                    <div className="bg-slate-950/80 backdrop-blur-xl border border-white/25 rounded-2xl p-4 space-y-3 shadow-2xl">
+                                    <div className="bg-slate-950/82 backdrop-blur-xl border border-white/25 rounded-2xl p-4 space-y-3 shadow-2xl">
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <span
@@ -586,15 +623,16 @@ export default function App() {
                                         </div>
 
                                         <p
-                                            className={`text-xl text-white/95 leading-relaxed min-h-[3.5rem] max-h-28 overflow-y-auto ${
+                                            className={`text-xl text-white/95 leading-snug min-h-[2.8rem] ${
                                                 currentDialog.role === 'narrator' ? 'italic text-sky-100' : ''
                                             }`}
                                         >
                                             {displayedText}
                                         </p>
 
+                                        {/* Tombol Pilihan Pendapat (jika baris cerita punya choices) */}
                                         {currentDialog.choices && !selectedChoice && !isTyping && (
-                                            <div className="flex flex-wrap gap-3 pt-1">
+                                            <div className="flex flex-wrap gap-3">
                                                 {currentDialog.choices.map((choice) => (
                                                     <button
                                                         key={choice.label}
@@ -611,103 +649,80 @@ export default function App() {
                                             </div>
                                         )}
 
-                                        <div className="flex items-center justify-between gap-3 pt-1">
-                                            <span className="inline-flex items-center gap-2 text-base font-semibold text-amber-200/90 truncate">
-                                                <MessageCircle className="w-5 h-5 shrink-0" />
-                                                {currentDiscussion}
-                                            </span>
-                                            <div className="flex gap-2.5 shrink-0">
+                                        {/* Tombol Dugaan di Baris Akhir Cerita */}
+                                        {showGuessInStory && !isTyping && (
+                                            <div className="space-y-2 pt-0.5">
+                                                <div className="flex flex-wrap items-center gap-2.5">
+                                                    {activeMaterial.guessPrompt.options.map((opt) => {
+                                                        const picked = currentGuess === opt
+                                                        return (
+                                                            <button
+                                                                key={opt}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    saveGuess(activeLevel.id, opt)
+                                                                    playSound('click', muted)
+                                                                }}
+                                                                className={`min-h-[48px] px-5 rounded-xl border-2 text-lg font-extrabold active:scale-95 ${
+                                                                    picked
+                                                                        ? 'bg-amber-400 text-slate-950 border-white'
+                                                                        : 'bg-white/10 text-white border-white/25'
+                                                                }`}
+                                                            >
+                                                                {opt}
+                                                            </button>
+                                                        )
+                                                    })}
+                                                    <input
+                                                        type="text"
+                                                        value={currentGuess}
+                                                        onChange={(e) => saveGuess(activeLevel.id, e.target.value)}
+                                                        placeholder={activeMaterial.guessPrompt.placeholder}
+                                                        className="flex-1 min-w-[200px] min-h-[48px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-lg font-semibold focus:outline-none focus:border-amber-400"
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <div className="flex items-center justify-end gap-2.5 pt-0.5">
+                                            {!isLastStoryLine && (
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        goToPhase(activeLevel.isBoss ? 'quiz' : 'context', true)
-                                                    }
+                                                    onClick={handleSkipStory}
                                                     className="min-h-[48px] px-5 rounded-xl bg-white/15 text-lg font-bold active:scale-95"
                                                 >
-                                                    Lewati
+                                                    {activeLevel.isBoss ? 'Lewati' : 'Langsung ke Dugaan'}
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={needsChoiceFirst}
-                                                    onClick={handleNextDialog}
-                                                    className={`min-h-[48px] px-6 rounded-xl text-lg font-extrabold active:scale-95 ${
-                                                        needsChoiceFirst
-                                                            ? 'bg-white/15 text-white/40 cursor-not-allowed'
-                                                            : 'bg-amber-400 text-slate-950'
-                                                    }`}
-                                                >
-                                                    {isTyping
-                                                        ? 'Tampilkan Semua'
-                                                        : needsChoiceFirst
-                                                            ? 'Pilih Pendapat Dulu'
-                                                            : dialogIndex < activeStories.length - 1
+                                            )}
+                                            <button
+                                                type="button"
+                                                disabled={needsChoiceFirst || needsGuessFirst}
+                                                onClick={handleNextDialog}
+                                                className={`min-h-[48px] px-6 rounded-xl text-lg font-extrabold active:scale-95 ${
+                                                    needsChoiceFirst || needsGuessFirst
+                                                        ? 'bg-white/15 text-white/40 cursor-not-allowed'
+                                                        : 'bg-amber-400 text-slate-950'
+                                                }`}
+                                            >
+                                                {isTyping
+                                                    ? 'Tampilkan Semua'
+                                                    : needsChoiceFirst
+                                                        ? 'Pilih Pendapat Dulu'
+                                                        : needsGuessFirst
+                                                            ? 'Pilih Dugaanmu Dulu'
+                                                            : !isLastStoryLine
                                                                 ? 'Lanjut'
                                                                 : activeLevel.isBoss
                                                                     ? 'Mulai Evaluasi'
-                                                                    : 'Masuk Masalah Nyata'}
-                                                </button>
-                                            </div>
+                                                                    : 'Amati Model →'}
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
                             </div>
                         )}
 
-                        {/* TAHAP 2: CONTEXT */}
-                        {phase === 'context' && (
-                            <div className="flex-1 min-h-0 flex flex-col gap-3">
-                                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/60 border border-white/20 p-6 flex flex-col justify-between gap-4 overflow-y-auto">
-                                    <div className="space-y-4">
-                                        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-lg font-extrabold">
-                                            <Lightbulb className="w-5 h-5" />
-                                            Buat Dugaan Awal (Belum Dinilai)
-                                        </div>
-                                        <h2 className="text-3xl font-extrabold text-white">
-                                            {activeMaterial.context.title}
-                                        </h2>
-                                        <p className="text-xl text-white/90 leading-relaxed">
-                                            {activeMaterial.context.scenario}
-                                        </p>
-                                        <p className="text-2xl font-extrabold text-amber-300">
-                                            {activeMaterial.context.question}
-                                        </p>
-
-                                        <div className="grid grid-cols-4 gap-3 pt-1">
-                                            {activeMaterial.context.quickGuesses.map((guessOpt) => {
-                                                const active = currentGuess === guessOpt
-                                                return (
-                                                    <button
-                                                        key={guessOpt}
-                                                        type="button"
-                                                        onClick={() => {
-                                                            saveGuess(activeLevel.id, guessOpt)
-                                                            playSound('click', muted)
-                                                        }}
-                                                        className={`min-h-[54px] px-4 rounded-xl border-2 text-xl font-extrabold active:scale-95 ${
-                                                            active
-                                                                ? 'bg-amber-400 text-slate-950 border-white'
-                                                                : 'bg-white/10 text-white border-white/25'
-                                                        }`}
-                                                    >
-                                                        {guessOpt}
-                                                    </button>
-                                                )
-                                            })}
-                                        </div>
-
-                                        <input
-                                            type="text"
-                                            value={currentGuess}
-                                            onChange={(e) => saveGuess(activeLevel.id, e.target.value)}
-                                            placeholder={activeMaterial.context.placeholder}
-                                            className="w-full min-h-[54px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-xl font-semibold focus:outline-none focus:border-amber-400"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* TAHAP 3: EXPLORE */}
+                        {/* LANGKAH 2: AMATI MODEL */}
                         {phase === 'explore' && (
                             activeLevel.id === 1 ? (
                                 <CubeExplorePanel
@@ -722,21 +737,22 @@ export default function App() {
                                     </div>
                                     <div className="w-2/5 h-full rounded-2xl bg-slate-950/60 border border-white/20 p-5 flex flex-col justify-center gap-3">
                                         <h3 className="text-2xl font-extrabold text-amber-300">
-                                            Eksplorasi {activeMaterial.name}
+                                            Amati {activeMaterial.name}
                                         </h3>
-                                        <p className="text-xl text-white/90 leading-relaxed">
-                                            Putar model 3D untuk mengamati sisi, rusuk, dan titik sudutnya. Aktivitas khusus jaring-jaring wilayah ini akan dilengkapi pada Tahap 3.
+                                        <p className="text-xl text-white/90 leading-snug">
+                                            Putar model 3D untuk mengamati sisi, rusuk, dan titik sudutnya.
                                         </p>
                                     </div>
                                 </div>
                             )
                         )}
 
-                        {/* TAHAP 4: DISCOVER */}
+                        {/* LANGKAH 3: TEMUKAN RUMUS (+ KARTU RANGKUMAN BERGAMBAR DI AKHIR) */}
                         {phase === 'discover' && (
                             activeLevel.id === 1 ? (
                                 <CubeDiscoverPanel
                                     material={activeMaterial}
+                                    currentGuess={currentGuess}
                                     alreadyDone={isLevelDiscovered}
                                     muted={muted}
                                     onAllComplete={() => markDiscovered(1)}
@@ -744,183 +760,42 @@ export default function App() {
                             ) : (
                                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/60 border border-white/20 p-6 flex flex-col items-center justify-center text-center gap-3">
                                     <h3 className="text-2xl font-extrabold text-amber-300">
-                                        Penemuan Rumus {activeMaterial.name}
+                                        Temukan Rumus {activeMaterial.name}
                                     </h3>
                                     <p className="text-xl text-white/85 max-w-2xl">
-                                        Aktivitas penemuan bertahap khusus {activeMaterial.name} akan dipasang pada Tahap 3 setelah Wilayah 1 disetujui.
+                                        Aktivitas penemuan khusus {activeMaterial.name} akan ditambahkan pada tahap berikutnya.
                                     </p>
                                 </div>
                             )
                         )}
 
-                        {/* TAHAP 5: EXPLAIN */}
-                        {phase === 'explain' && (
-                            <div className="flex-1 min-h-0 flex flex-row gap-4">
-                                <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
-                                    <div className="space-y-4">
-                                        <div className="rounded-xl bg-amber-400/20 border-2 border-amber-300/60 p-4">
-                                            <p className="text-lg font-extrabold text-amber-200">
-                                                Tadi kamu menduga: &ldquo;{currentGuess || 'belum diisi'}&rdquo;
-                                            </p>
-                                            <p className="text-lg text-white/90 mt-1">
-                                                Bagaimana sekarang setelah kamu menyelidikinya sendiri?
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            <h3 className="text-2xl font-extrabold text-sky-300 mb-2">
-                                                Unsur-Unsur {activeMaterial.name}
-                                            </h3>
-                                            <div className="space-y-2">
-                                                {activeMaterial.explain.elements.map((el) => (
-                                                    <div
-                                                        key={el.label}
-                                                        className="rounded-xl bg-white/10 px-4 py-3 text-lg"
-                                                    >
-                                                        <strong className="text-amber-300">{el.label}: </strong>
-                                                        <span className="text-white/95">{el.value}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
-                                    <div className="space-y-3">
-                                        <h3 className="text-2xl font-extrabold text-emerald-300">
-                                            Rumus &amp; Makna Konsep
-                                        </h3>
-                                        {activeMaterial.explain.formulas.map((f) => (
-                                            <div
-                                                key={f.title}
-                                                className="rounded-xl bg-emerald-500/15 border border-emerald-400/40 p-4"
-                                            >
-                                                <div className="text-lg font-bold text-emerald-200">{f.title}</div>
-                                                <div className="text-2xl font-extrabold text-white mt-0.5">{f.expr}</div>
-                                                <div className="text-lg text-white/85 mt-1">{f.note}</div>
-                                            </div>
-                                        ))}
-                                        <div className="rounded-xl bg-white/10 p-4 text-lg text-white/90 leading-snug">
-                                            {activeMaterial.explain.keyDistinction}
-                                        </div>
-                                        <div className="rounded-xl bg-sky-500/15 border border-sky-400/35 p-4 text-lg text-sky-100 leading-snug">
-                                            <strong>Keterkaitan Konsep: </strong>
-                                            {activeMaterial.explain.connection}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* TAHAP 6: EXAMPLE */}
-                        {phase === 'example' && activeExample && (
-                            <div className="flex-1 min-h-0 flex flex-row gap-4">
-                                <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
-                                    <div className="space-y-3">
-                                        <span className="inline-block px-3.5 py-1 rounded-full bg-sky-400/20 text-sky-200 text-lg font-extrabold">
-                                            Contoh Kontekstual
-                                        </span>
-                                        <p className="text-xl text-white/95 leading-relaxed">
-                                            {activeExample.story}
-                                        </p>
-                                        <p className="text-2xl font-extrabold text-amber-300">
-                                            {activeExample.question}
-                                        </p>
-                                        <p className="text-lg text-white/80">
-                                            Coba jawab dulu dengan caramu sebelum membuka pembahasan:
-                                        </p>
-                                        <div className="flex flex-wrap gap-2.5">
-                                            {(activeMaterial.exampleCheckOptions || []).map((opt) => (
-                                                <button
-                                                    key={opt}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setExampleAttempt(opt)
-                                                        playSound('click', muted)
-                                                    }}
-                                                    className={`min-h-[48px] px-5 rounded-xl border-2 text-lg font-extrabold active:scale-95 ${
-                                                        exampleAttempt === opt
-                                                            ? 'bg-amber-400 text-slate-950 border-white'
-                                                            : 'bg-white/10 text-white border-white/25'
-                                                    }`}
-                                                >
-                                                    {opt}
-                                                </button>
-                                            ))}
-                                        </div>
-                                        <input
-                                            type="text"
-                                            value={exampleAttempt}
-                                            onChange={(e) => setExampleAttempt(e.target.value)}
-                                            placeholder="Atau tulis jawaban dan alasanmu..."
-                                            className="w-full min-h-[50px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-lg font-semibold focus:outline-none focus:border-amber-400"
-                                        />
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        disabled={!exampleAttempt.trim()}
-                                        onClick={() => {
-                                            setExampleRevealed(true)
-                                            playSound('correct', muted)
-                                        }}
-                                        className={`w-full min-h-[52px] rounded-xl font-extrabold text-xl active:scale-95 ${
-                                            exampleAttempt.trim()
-                                                ? 'bg-emerald-400 text-slate-950'
-                                                : 'bg-white/15 text-white/40 cursor-not-allowed'
-                                        }`}
-                                    >
-                                        Buka Pembahasan
-                                    </button>
-                                </div>
-
-                                <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-center gap-3 overflow-y-auto">
-                                    {exampleRevealed ? (
-                                        <div className="space-y-3">
-                                            <h3 className="text-2xl font-extrabold text-emerald-300">
-                                                Langkah Pembahasan
-                                            </h3>
-                                            {activeExample.steps.map((step, idx) => (
-                                                <div
-                                                    key={idx}
-                                                    className="rounded-xl bg-white/10 px-4 py-3 text-lg font-semibold text-white"
-                                                >
-                                                    {idx + 1}. {step}
-                                                </div>
-                                            ))}
-                                            <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 p-4 text-lg font-bold text-emerald-100">
-                                                Kesimpulan: {activeExample.conclusion}
-                                            </div>
-                                            <div className="rounded-xl bg-amber-500/15 border border-amber-400/40 p-4 text-lg text-amber-100">
-                                                <strong>Ajak Teman Berpikir: </strong>
-                                                {activeExample.reflect}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="text-center space-y-2 px-6">
-                                            <p className="text-2xl font-extrabold text-white/80">
-                                                Pembahasan Masih Terkunci
-                                            </p>
-                                            <p className="text-lg text-white/65">
-                                                Tulis atau pilih jawabanmu di sebelah kiri terlebih dahulu, lalu tekan &ldquo;Buka Pembahasan&rdquo;.
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* TAHAP 7: QUIZ */}
+                        {/* LANGKAH 4: TANTANGAN (+ TOMBOL OPSIONAL "BUTUH CONTOH?") */}
                         {phase === 'quiz' && (
                             <div className="flex-1 min-h-0 flex flex-row gap-4">
-                                <div className="w-1/3 h-full shrink-0 rounded-2xl bg-slate-950/60 overflow-hidden border border-white/20 flex flex-col">
-                                    <div className="flex-1 min-h-0">
-                                        <ShapeViewer3D shape={activeLevel.shape} color={activeLevel.color} />
+                                <div className="w-1/3 h-full shrink-0 flex flex-col gap-3">
+                                    <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/60 overflow-hidden border border-white/20 flex flex-col">
+                                        <div className="flex-1 min-h-0">
+                                            <ShapeViewer3D shape={activeLevel.shape} color={activeLevel.color} />
+                                        </div>
+                                        <div className="p-2 text-center text-base font-bold text-white/80 bg-black/35">
+                                            Putar model untuk membantu
+                                        </div>
                                     </div>
-                                    <div className="p-2 text-center text-base font-bold text-white/80 bg-black/35">
-                                        Putar model untuk membantu mengamati
-                                    </div>
+
+                                    {!activeLevel.isBoss && activeExample && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setShowExampleModal(true)
+                                                setShowExampleSteps(false)
+                                                playSound('click', muted)
+                                            }}
+                                            className="min-h-[52px] px-4 rounded-xl bg-sky-400/20 border-2 border-sky-300/60 text-sky-100 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 shrink-0"
+                                        >
+                                            <HelpCircle className="w-5 h-5" />
+                                            <span>Butuh Contoh?</span>
+                                        </button>
+                                    )}
                                 </div>
 
                                 <div className="w-2/3 flex-1 min-h-0">
@@ -936,31 +811,28 @@ export default function App() {
                             </div>
                         )}
 
-                        {/* TAHAP 8: REFLECT */}
+                        {/* LANGKAH 5: REFLEKSI */}
                         {phase === 'reflect' && (
                             <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-6 flex flex-col justify-between gap-4">
                                 <div className="space-y-4">
-                                    <span className="inline-block px-4 py-1.5 rounded-full bg-emerald-400/20 text-emerald-200 text-lg font-extrabold">
-                                        Refleksi Pemahaman (Tidak Dinilai Otomatis)
-                                    </span>
-                                    <h2 className="text-3xl font-extrabold text-white">
+                                    <h2 className="text-3xl font-extrabold text-emerald-300">
                                         Ceritakan dengan Kalimatmu Sendiri
                                     </h2>
-                                    <p className="text-xl text-white/90 leading-relaxed">
+                                    <p className="text-xl text-white/95 leading-snug">
                                         {activeMaterial.reflectPrompt}
                                     </p>
                                     <textarea
-                                        rows={5}
+                                        rows={6}
                                         value={currentReflection}
                                         onChange={(e) => saveReflection(activeLevel.id, e.target.value)}
-                                        placeholder="Tulis penjelasanmu dengan bahasa sendiri di sini..."
+                                        placeholder="Tulis penjelasanmu di sini (tidak dinilai otomatis)..."
                                         className="w-full rounded-2xl bg-white/10 border-2 border-white/25 p-4 text-xl text-white font-semibold focus:outline-none focus:border-emerald-400 resize-none"
                                     />
                                 </div>
                             </div>
                         )}
 
-                        {/* FOOTER NAVIGASI KONSISTEN + AJAKAN DISKUSI */}
+                        {/* FOOTER NAVIGASI (Ajakan diskusi HANYA tampil di discover & reflect) */}
                         {phase !== 'story' && phase !== 'quiz' && (
                             <div className="flex items-center justify-between gap-4 bg-black/40 px-4 py-2 rounded-xl shrink-0">
                                 <button
@@ -972,10 +844,14 @@ export default function App() {
                                     Kembali
                                 </button>
 
-                                <span className="inline-flex items-center gap-2 text-lg font-semibold text-amber-200 truncate">
-                                    <MessageCircle className="w-5 h-5 shrink-0" />
-                                    {currentDiscussion}
-                                </span>
+                                {showDiscussion ? (
+                                    <span className="inline-flex items-center gap-2 text-lg font-semibold text-amber-200 truncate">
+                                        <MessageCircle className="w-5 h-5 shrink-0" />
+                                        {currentDiscussion}
+                                    </span>
+                                ) : (
+                                    <span />
+                                )}
 
                                 <button
                                     type="button"
@@ -1074,6 +950,71 @@ export default function App() {
                     </div>
                 )}
             </div>
+
+            {/* MODAL OPSIONAL "BUTUH CONTOH?" DI TAHAP TANTANGAN */}
+            {showExampleModal && activeExample && (
+                <div className="absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6">
+                    <div className="w-full max-w-3xl rounded-2xl bg-slate-900 border-2 border-sky-300/50 p-6 space-y-4 shadow-2xl">
+                        <div className="flex items-center justify-between gap-3">
+                            <h3 className="text-2xl font-extrabold text-sky-300">
+                                Contoh Soal {activeMaterial.name}
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setShowExampleModal(false)}
+                                aria-label="Tutup contoh soal"
+                                className="min-h-[48px] min-w-[48px] rounded-xl bg-white/15 flex items-center justify-center active:scale-95"
+                            >
+                                <X className="w-6 h-6" />
+                            </button>
+                        </div>
+
+                        <p className="text-xl text-white/95 leading-snug">
+                            {activeExample.story}
+                        </p>
+                        <p className="text-2xl font-extrabold text-amber-300">
+                            {activeExample.question}
+                        </p>
+
+                        {!showExampleSteps ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setShowExampleSteps(true)
+                                    playSound('click', muted)
+                                }}
+                                className="w-full min-h-[52px] rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xl active:scale-95"
+                            >
+                                Lihat Langkah Pembahasan
+                            </button>
+                        ) : (
+                            <div className="space-y-2.5">
+                                {activeExample.steps.map((step, idx) => (
+                                    <div
+                                        key={idx}
+                                        className="rounded-xl bg-white/10 px-4 py-2.5 text-lg font-semibold text-white"
+                                    >
+                                        {idx + 1}. {step}
+                                    </div>
+                                ))}
+                                <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-4 py-3 text-lg font-bold text-emerald-100">
+                                    Kesimpulan: {activeExample.conclusion}
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="flex justify-end">
+                            <button
+                                type="button"
+                                onClick={() => setShowExampleModal(false)}
+                                className="min-h-[48px] px-6 rounded-xl bg-white/20 text-white font-extrabold text-lg active:scale-95"
+                            >
+                                Tutup &amp; Kembali ke Soal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {checkpointToast && (
                 <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-40 px-5 py-2 rounded-full bg-emerald-500/95 text-slate-950 text-lg font-extrabold shadow-lg">

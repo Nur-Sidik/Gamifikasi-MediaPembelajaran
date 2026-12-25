@@ -6,22 +6,14 @@ const Monster = (speaker, text) => ({ speaker, role: 'monster', text })
 const Raja = (text) => ({ speaker: 'Raja Geometri', role: 'boss', text })
 
 export const LEVEL_STORIES = {
+    // Wilayah 1: 6 baris ringkas (tiap baris <= 20 kata), ditutup masalah Bu Ratna + tombol dugaan
     1: [
-        N('Sore itu hujan baru saja reda. Kamu sedang merapikan meja belajar ketika kotak pensilmu tiba-tiba bergetar, lalu memancarkan cahaya biru.'),
-        Peri('Aduh! Sempit sekali di dalam sini! Eh... kamu bisa melihatku? Syukurlah. Aku Lila, dan aku sudah mencarimu ke mana-mana.'),
-        N('Belum sempat kamu menjawab, lantai kamar seperti berputar. Saat membuka mata, kamu sudah berdiri di depan gerbang batu di ujung barat Pulau Jawa.'),
-        Putri('Maaf kami membawamu tanpa permisi. Aku Sekar. Lihatlah desa itu. Sejak para monster datang, warga tak lagi mengenali bentuk benda di sekitarnya.'),
-        Warga('Bu Ratna', 'Besok anak saya ulang tahun, Nak. Saya cuma ingin membungkus hadiahnya. Tapi kertasnya selalu kurang, padahal sudah saya kira-kira.'),
-        N('Suara Bu Ratna bergetar. Di tangannya ada sobekan kertas kado, dan di dekat kakinya sebuah kotak kecil yang belum terbungkus.'),
-        Peri('Kasihan sekali... Coba perhatikan kotak itu. Semua sisinya tampak persegi. Menurutmu, cukupkah kita hanya mengira-ngira?', [
-            { label: 'Cukup', reply: 'Kadang cukup. Tapi Bu Ratna sudah mencobanya dan kertasnya terbuang. Apa yang bisa kita ukur?' },
-            { label: 'Harus diukur', reply: 'Setuju. Lalu bagian mana yang kamu ukur? Cukup satu rusuk, atau semuanya?' },
-        ]),
-        N('Tiba-tiba tanah berguncang pelan. Dari balik gerbang, sebongkah lendir biru berbentuk dadu melompat-lompat mendekat.'),
-        Monster('Slime Kubik', 'Blup! Siapa berani mendekati gerbangku? Dulu anak-anak suka menghitung sisiku. Sekarang menoleh pun tidak!'),
-        Putri('Jadi kamu mengacaukan desa karena merasa dilupakan?'),
-        Monster('Slime Kubik', 'M-mungkin... Blup! Pokoknya, buktikan kalian masih mengenalku. Kalau bisa, gerbang ini kubuka.'),
-        Peri('Kamu dengar itu? Tarik napas dulu. Kita amati tubuhnya pelan-pelan: sisinya, rusuknya, titik sudutnya. Aku di sampingmu.'),
+        N('Kotak pensilmu berpendar biru, lalu membawamu ke gerbang batu di ujung barat Pulau Jawa.'),
+        Peri('Halo! Aku Peri Lila. Sejak monster datang, warga desa lupa cara mengukur bentuk benda.'),
+        Putri('Aku Putri Sekar. Slime Kubik di depan gerbang hanya mau mundur jika kita mengenal bentuknya.'),
+        Monster('Slime Kubik', 'Blup! Dulu anak-anak suka menghitung sisiku. Buktikan kalian kenal kubus, baru gerbang kubuka!'),
+        Peri('Tenang, aku di sampingmu. Ayo mulai dengan membantu masalah kotak kado Bu Ratna.'),
+        Warga('Bu Ratna', 'Kertas kadoku selalu kurang membungkus kubus rusuk 10 cm ini. Kira-kira butuh kertas minimal berapa?'),
     ],
     2: [
         N('Gerbang Banten terbuka. Slime Kubik bahkan melambaikan tangan, atau sesuatu yang mirip tangan, saat kalian berangkat ke Jakarta.'),
