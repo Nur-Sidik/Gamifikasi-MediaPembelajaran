@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useGame } from './context/GameContext'
 import StageFrame from './components/layout/StageFrame'
 import MapCanvas from './game/MapCanvas'
@@ -8,12 +8,17 @@ import GuideScreen from './pages/GuideScreen'
 import ObjectivesScreen from './pages/ObjectivesScreen'
 import CreditsScreen from './pages/CreditsScreen'
 import HeartBar from './components/ui/HeartBar'
+import DialogCharacter from './components/ui/DialogCharacter'
+import CloudTransition from './components/ui/CloudTransition'
 import { enterFullscreenLandscape } from './utils/fullscreen'
 import { LEVELS } from './data/levels'
 import { LEVEL_STORIES } from './data/story'
 import { LEVEL_QUESTIONS } from './data/questions'
 
+const BASE = import.meta.env.BASE_URL
+
 const ROLE_STYLES = {
+    hero: { label: 'Petualang', badge: 'bg-sky-400 text-slate-950' },
     princess: { label: 'Puteri', badge: 'bg-pink-500 text-white' },
     fairy: { label: 'Peri', badge: 'bg-cyan-400 text-slate-950' },
     monster: { label: 'Sub-Boss', badge: 'bg-amber-500 text-slate-950' },
@@ -24,6 +29,8 @@ export default function App() {
     const {
         screen,
         currentLevelId,
+        lastMapLevelId,
+        pendingUnlock,
         score,
         evalScore,
         hp,
@@ -31,40 +38,130 @@ export default function App() {
         unlockedLevels,
         completedLevels,
         timeMode,
+        heroGender,
+        checkpoint,
         navigate,
         addScore,
         addEvalScore,
         damageHp,
         healHp,
         completeLevel,
+        clearPendingUnlock,
         toggleTimeMode,
+        setHeroGender,
+        saveCheckpoint,
+        respawnFromCheckpoint,
+        startNewGame,
         resetGame,
     } = useGame()
 
     const [phase, setPhase] = useState('story')
     const [dialogIndex, setDialogIndex] = useState(0)
+    const [displayedText, setDisplayedText] = useState('')
+    const [isTyping, setIsTyping] = useState(false)
 
+    // State transisi awan masuk dimensi & notifikasi Point Save
+    const [cloudStage, setCloudStage] = useState('idle') // 'idle' | 'closing' | 'covered' | 'opening'
+    const [cloudLabel, setCloudLabel] = useState('')
+    const [checkpointToast, setCheckpointToast] = useState('')
+
+    const isNight = timeMode === 'night-to-morning'
     const activeLevel = LEVELS.find((lvl) => lvl.id === currentLevelId) || LEVELS[0]
     const activeStories = LEVEL_STORIES[activeLevel.id] || []
     const activeQuestions = LEVEL_QUESTIONS[activeLevel.id] || []
     const currentDialog = activeStories[dialogIndex] || activeStories[0]
 
-    const bgTheme =
-        timeMode === 'night-to-morning'
-            ? 'from-indigo-950 via-slate-900 to-amber-900'
-            : 'from-sky-700 via-emerald-700 to-orange-500'
+    const hasProgress =
+        score !== 0 ||
+        evalScore !== 0 ||
+        completedLevels.length > 0 ||
+        unlockedLevels.length > 1 ||
+        hp !== maxHp ||
+        checkpoint !== null
 
+    // Preload peta & awan sekali di awal supaya transisi pertama langsung mulus
+    useEffect(() => {
+        ;['java-map.webp', 'cloud1.webp', 'cloud2.webp'].forEach((file) => {
+            const img = new Image()
+            img.src = `${BASE}maps/${file}`
+        })
+    }, [])
+
+    // Efek ketik (typewriter) untuk sinkronisasi gerakan mulut DialogCharacter
+    useEffect(() => {
+        if (screen !== 'level' || phase !== 'story' || !currentDialog?.text) {
+            setIsTyping(false)
+            return
+        }
+
+        const fullText = currentDialog.text
+        let charIdx = 0
+        setDisplayedText('')
+        setIsTyping(true)
+
+        const timer = setInterval(() => {
+            charIdx += 1
+            setDisplayedText(fullText.slice(0, charIdx))
+            if (charIdx >= fullText.length) {
+                clearInterval(timer)
+                setIsTyping(false)
+            }
+        }, 28)
+
+        return () => clearInterval(timer)
+    }, [screen, phase, dialogIndex, currentDialog])
+
+    const bgTheme = isNight
+        ? 'from-indigo-950 via-slate-900 to-amber-900'
+        : 'from-sky-700 via-emerald-700 to-orange-500'
+
+    const enterExploreWithCheckpoint = (levelId, regionName) => {
+        saveCheckpoint(levelId, 'explore')
+        setPhase('explore')
+        setCheckpointToast(`Point Save tersimpan: ${regionName}`)
+        setTimeout(() => setCheckpointToast(''), 2600)
+    }
+
+    // Transisi awan pelan & sinematik (~3,1 detik total)
     const handleOpenLevel = (lvl) => {
-        setPhase('story')
-        setDialogIndex(0)
-        navigate('level', lvl.id)
+        if (cloudStage !== 'idle') return
+        setCloudLabel(`${lvl.region} — ${lvl.title}`)
+        setCloudStage('closing')
+
+        setTimeout(() => {
+            setCloudStage('covered')
+            setPhase('story')
+            setDialogIndex(0)
+            navigate('level', lvl.id)
+        }, 1150)
+
+        setTimeout(() => {
+            setCloudStage('opening')
+        }, 2000)
+
+        setTimeout(() => {
+            setCloudStage('idle')
+        }, 3150)
     }
 
     const handleNextDialog = () => {
+        if (isTyping && currentDialog?.text) {
+            setDisplayedText(currentDialog.text)
+            setIsTyping(false)
+            return
+        }
+
         if (dialogIndex < activeStories.length - 1) {
             setDialogIndex((prev) => prev + 1)
         } else {
-            setPhase('explore')
+            enterExploreWithCheckpoint(activeLevel.id, activeLevel.region)
+        }
+    }
+
+    const handleRespawnCheckpoint = () => {
+        const savedCp = respawnFromCheckpoint()
+        if (savedCp) {
+            setPhase(savedCp.phase || 'explore')
         }
     }
 
@@ -75,12 +172,8 @@ export default function App() {
             addScore(correctCount * 10 - wrongCount * 5)
         }
 
-        if (correctCount > 0) {
-            healHp(correctCount * 0.05)
-        }
-        if (wrongCount > 0) {
-            damageHp(wrongCount * 0.5)
-        }
+        if (correctCount > 0) healHp(correctCount * 0.05)
+        if (wrongCount > 0) damageHp(wrongCount * 0.5)
     }
 
     const handleContinueAfterQuiz = () => {
@@ -98,55 +191,102 @@ export default function App() {
 
     return (
         <StageFrame className={`bg-gradient-to-br ${bgTheme} text-white transition-all duration-700`}>
-            <div className="w-full h-full flex flex-col p-2 sm:p-3 gap-2">
+            <div className="w-full h-full flex flex-col p-3 gap-2.5">
                 {/* COVER */}
                 {screen === 'cover' && (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-4 sm:space-y-5 px-2 overflow-y-auto">
-                        <h1
-                            style={{ fontSize: 'clamp(1.75rem, 6vh, 3rem)' }}
-                            className="font-extrabold tracking-wide drop-shadow-md"
-                        >
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-5 px-4">
+                        <h1 className="text-5xl font-extrabold tracking-wide drop-shadow-md">
                             GEOVENTURE
                         </h1>
-                        <p
-                            style={{ fontSize: 'clamp(0.75rem, 2.3vh, 1rem)' }}
-                            className="text-white/80 max-w-md"
-                        >
+                        <p className="text-base text-white/80 max-w-lg">
                             Petualangan menyelamatkan Pulau Jawa dari invasi monster Bangun Ruang Sisi Datar.
                         </p>
-                        <div className="flex flex-wrap gap-2.5 justify-center">
-                            <button
-                                onClick={() => {
-                                    enterFullscreenLandscape()
-                                    navigate('map')
-                                }}
-                                className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-amber-400 text-slate-900 font-bold text-xs sm:text-sm md:text-base active:scale-95"
-                            >
-                                Mulai Petualangan
-                            </button>
+
+                        {/* Pemilih Karakter Petualang */}
+                        <div className="flex items-center justify-center gap-4">
+                            {[
+                                { id: 'male', label: 'Petualang Pria' },
+                                { id: 'female', label: 'Petualang Wanita' },
+                            ].map((opt) => {
+                                const active = heroGender === opt.id
+                                return (
+                                    <button
+                                        key={opt.id}
+                                        type="button"
+                                        onClick={() => setHeroGender(opt.id)}
+                                        className={`flex flex-col items-center px-5 py-3 rounded-2xl border-2 transition-all active:scale-95 ${active
+                                                ? 'bg-amber-400/20 border-amber-400 shadow-lg scale-105'
+                                                : 'bg-black/25 border-white/15 opacity-75 hover:opacity-100'
+                                            }`}
+                                    >
+                                        <img
+                                            src={`${BASE}characters/${opt.id}_idle.webp`}
+                                            alt={opt.label}
+                                            className="w-24 h-24 object-contain drop-shadow"
+                                        />
+                                        <span className="text-sm font-extrabold mt-1.5">{opt.label}</span>
+                                    </button>
+                                )
+                            })}
+                        </div>
+
+                        <div className="flex flex-wrap gap-3 justify-center">
+                            {hasProgress ? (
+                                <>
+                                    <button
+                                        onClick={() => {
+                                            enterFullscreenLandscape()
+                                            navigate('map')
+                                        }}
+                                        className="px-7 py-3 rounded-xl bg-emerald-400 text-slate-900 font-bold text-base active:scale-95"
+                                    >
+                                        Lanjutkan
+                                    </button>
+                                    <button
+                                        onClick={() => {
+                                            enterFullscreenLandscape()
+                                            startNewGame()
+                                        }}
+                                        className="px-7 py-3 rounded-xl bg-amber-400 text-slate-900 font-bold text-base active:scale-95"
+                                    >
+                                        Mulai Baru
+                                    </button>
+                                </>
+                            ) : (
+                                <button
+                                    onClick={() => {
+                                        enterFullscreenLandscape()
+                                        startNewGame()
+                                    }}
+                                    className="px-7 py-3 rounded-xl bg-amber-400 text-slate-900 font-bold text-base active:scale-95"
+                                >
+                                    Mulai Petualangan
+                                </button>
+                            )}
                             <button
                                 onClick={toggleTimeMode}
-                                className="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-white/20 text-white font-bold text-xs sm:text-sm md:text-base whitespace-nowrap active:scale-95"
+                                className="px-6 py-3 rounded-xl bg-white/20 text-white font-bold text-base whitespace-nowrap active:scale-95"
                             >
-                                Mode: {timeMode === 'night-to-morning' ? 'Malam → Pagi' : 'Siang → Sore'}
+                                Mode: {isNight ? 'Malam → Pagi' : 'Siang → Sore'}
                             </button>
                         </div>
-                        <div className="flex flex-wrap gap-2 justify-center pt-1">
+
+                        <div className="flex flex-wrap gap-2.5 justify-center pt-1">
                             <button
                                 onClick={() => navigate('guide')}
-                                className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white/15 text-[11px] sm:text-xs font-bold active:scale-95"
+                                className="px-4 py-2 rounded-xl bg-white/15 text-xs font-bold active:scale-95"
                             >
                                 Panduan
                             </button>
                             <button
                                 onClick={() => navigate('objectives')}
-                                className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white/15 text-[11px] sm:text-xs font-bold active:scale-95"
+                                className="px-4 py-2 rounded-xl bg-white/15 text-xs font-bold active:scale-95"
                             >
                                 Tujuan Pembelajaran
                             </button>
                             <button
                                 onClick={() => navigate('credits')}
-                                className="px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white/15 text-[11px] sm:text-xs font-bold active:scale-95"
+                                className="px-4 py-2 rounded-xl bg-white/15 text-xs font-bold active:scale-95"
                             >
                                 Referensi & Kredit
                             </button>
@@ -157,25 +297,25 @@ export default function App() {
                 {/* PETA PULAU JAWA */}
                 {screen === 'map' && (
                     <>
-                        <div className="flex items-center justify-between gap-2 bg-black/30 px-2.5 sm:px-3 py-1.5 rounded-xl shrink-0">
-                            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                                <div className="shrink-0 scale-90 sm:scale-100 origin-left">
+                        <div className="flex items-center justify-between gap-3 bg-black/35 px-4 py-2 rounded-xl shrink-0">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="shrink-0">
                                     <HeartBar hp={hp} maxHp={maxHp} />
                                 </div>
-                                <span className="font-bold text-[11px] sm:text-xs md:text-sm truncate">
+                                <span className="font-bold text-sm truncate">
                                     Poin: {score} | Eval: {evalScore}
                                 </span>
                             </div>
-                            <div className="flex gap-1.5 sm:gap-2 shrink-0">
+                            <div className="flex gap-2 shrink-0">
                                 <button
                                     onClick={toggleTimeMode}
-                                    className="px-2.5 py-1 rounded-lg bg-indigo-500/80 text-[10px] sm:text-xs font-bold whitespace-nowrap active:scale-95"
+                                    className="px-3 py-1.5 rounded-lg bg-indigo-500/80 text-xs font-bold whitespace-nowrap active:scale-95"
                                 >
-                                    {timeMode === 'night-to-morning' ? 'Malam → Pagi' : 'Siang → Sore'}
+                                    {isNight ? 'Malam → Pagi' : 'Siang → Sore'}
                                 </button>
                                 <button
                                     onClick={() => navigate('cover')}
-                                    className="px-2.5 py-1 rounded-lg bg-white/20 text-[10px] sm:text-xs font-bold whitespace-nowrap active:scale-95"
+                                    className="px-3 py-1.5 rounded-lg bg-white/20 text-xs font-bold whitespace-nowrap active:scale-95"
                                 >
                                     Cover
                                 </button>
@@ -186,15 +326,18 @@ export default function App() {
                             <MapCanvas
                                 unlockedLevels={unlockedLevels}
                                 completedLevels={completedLevels}
+                                lastMapLevelId={lastMapLevelId}
+                                pendingUnlock={pendingUnlock}
+                                onUnlockAnimDone={clearPendingUnlock}
                                 timeMode={timeMode}
+                                heroGender={heroGender}
                                 onSelectLevel={handleOpenLevel}
                             />
                         </div>
 
-                        <p className="text-center text-[10px] sm:text-xs text-white/75 shrink-0 truncate">
-                            <span className="sm:hidden">Geser peta atau tap lokasi untuk berjalan. </span>
-                            <span className="hidden sm:inline">Gunakan WASD/Panah atau klik peta untuk berjalan. </span>
-                            Progres: {completedLevels.length}/{LEVELS.length} wilayah.
+                        <p className="text-center text-xs text-white/75 shrink-0 truncate">
+                            Gunakan WASD/Panah, analog, atau klik wilayah terbuka untuk masuk. Progres:{' '}
+                            {completedLevels.length}/{LEVELS.length} wilayah.
                         </p>
                     </>
                 )}
@@ -202,66 +345,106 @@ export default function App() {
                 {/* HALAMAN LEVEL: DIALOG -> 3D -> KUIS */}
                 {screen === 'level' && (
                     <>
-                        <div className="flex items-center justify-between gap-2 bg-black/30 px-2.5 sm:px-3 py-1.5 rounded-xl shrink-0">
-                            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                                <div className="shrink-0 scale-90 sm:scale-100 origin-left">
+                        <div className="flex items-center justify-between gap-3 bg-black/35 px-4 py-2 rounded-xl shrink-0">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="shrink-0">
                                     <HeartBar hp={hp} maxHp={maxHp} />
                                 </div>
-                                <span className="font-bold text-[11px] sm:text-xs md:text-sm truncate">
+                                <span className="font-bold text-sm truncate">
                                     {activeLevel.region} — {activeLevel.title} |{' '}
                                     {activeLevel.isBoss ? `Eval: ${evalScore}` : `Poin: ${score}`}
                                 </span>
                             </div>
                             <button
                                 onClick={() => navigate('map')}
-                                className="px-2.5 py-1 rounded-lg bg-white/20 text-[10px] sm:text-xs font-bold whitespace-nowrap shrink-0 active:scale-95"
+                                className="px-3 py-1.5 rounded-lg bg-white/20 text-xs font-bold whitespace-nowrap shrink-0 active:scale-95"
                             >
                                 Kembali
                             </button>
                         </div>
 
-                        {/* TAHAP 1: DIALOG CERITA */}
+                        {/* TAHAP 1: DIALOG CERITA (Glassmorphism + Peta di Belakang + Karakter Naik ke Tengah) */}
                         {phase === 'story' && currentDialog && (
-                            <div className="flex-1 min-h-0 flex flex-col justify-between items-center gap-2 p-2 sm:p-3 bg-black/25 rounded-2xl border border-white/10 overflow-hidden">
-                                <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2">
-                                    <div className="w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 rounded-full bg-white/15 border-2 border-white/40 flex items-center justify-center text-lg sm:text-2xl md:text-3xl font-extrabold animate-breathe shadow-xl shrink-0">
-                                        {currentDialog.speaker.charAt(0)}
-                                    </div>
-                                    <span
-                                        className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-extrabold shrink-0 ${roleMeta.badge}`}
-                                    >
-                                        {roleMeta.label}
-                                    </span>
+                            <div className="relative flex-1 min-h-0 rounded-2xl border border-white/20 overflow-hidden flex flex-col justify-end shadow-2xl">
+                                {/* Background Peta Pulau Jawa di belakang kaca */}
+                                <img
+                                    src={`${BASE}maps/java-map.webp`}
+                                    alt=""
+                                    draggable={false}
+                                    className={`pointer-events-none absolute inset-0 w-full h-full object-cover scale-105 select-none transition-all duration-700 ${isNight
+                                            ? 'brightness-[0.55] saturate-[0.9]'
+                                            : 'brightness-[0.82] saturate-105'
+                                        }`}
+                                />
+
+                                {/* Lapisan Kaca Glassmorphism */}
+                                <div
+                                    className={`pointer-events-none absolute inset-0 backdrop-blur-md transition-colors duration-700 ${isNight
+                                            ? 'bg-slate-950/45'
+                                            : 'bg-sky-950/25'
+                                        }`}
+                                />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-white/10" />
+
+                                {/* Karakter Dinaikkan ke Tengah Layar */}
+                                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-[148px] z-10 flex items-end justify-center">
+                                    <DialogCharacter
+                                        characterId={
+                                            currentDialog.role === 'fairy'
+                                                ? 'fairy'
+                                                : currentDialog.role === 'monster' || currentDialog.role === 'boss'
+                                                    ? currentDialog.spriteId || `monster_${activeLevel.id}`
+                                                    : heroGender
+                                        }
+                                        animated={currentDialog.role !== 'monster' && currentDialog.role !== 'boss'}
+                                        isTalking={isTyping}
+                                        className="h-[92%] max-h-[450px] w-auto animate-breathe drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)] transition-all duration-300"
+                                    />
                                 </div>
 
-                                <div className="w-full max-w-2xl bg-slate-950/80 border border-white/20 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 space-y-1.5 sm:space-y-2.5 shrink-0">
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-extrabold text-amber-300 text-[11px] sm:text-xs md:text-sm truncate">
-                                            {currentDialog.speaker}
-                                        </span>
-                                        <span className="text-[10px] sm:text-xs text-white/60 shrink-0">
-                                            {dialogIndex + 1} / {activeStories.length}
-                                        </span>
-                                    </div>
-                                    <p
-                                        style={{ fontSize: 'clamp(11px, 2.2vh, 14px)' }}
-                                        className="text-white/95 leading-snug sm:leading-relaxed max-h-20 overflow-y-auto"
-                                    >
-                                        {currentDialog.text}
-                                    </p>
-                                    <div className="flex justify-end gap-2 pt-0.5">
-                                        <button
-                                            onClick={() => setPhase('explore')}
-                                            className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg sm:rounded-xl bg-white/15 text-[10px] sm:text-xs font-bold active:scale-95"
-                                        >
-                                            Lewati
-                                        </button>
-                                        <button
-                                            onClick={handleNextDialog}
-                                            className="px-3.5 py-1.5 sm:px-5 sm:py-2 rounded-lg sm:rounded-xl bg-amber-400 text-slate-950 text-[10px] sm:text-xs font-extrabold active:scale-95"
-                                        >
-                                            {dialogIndex < activeStories.length - 1 ? 'Lanjut' : 'Masuk ke Materi 3D'}
-                                        </button>
+                                {/* Kotak Dialog Glassmorphism di Bawah */}
+                                <div className="relative z-20 w-full max-w-3xl mx-auto px-4 pb-5">
+                                    <div className="bg-slate-950/60 backdrop-blur-xl border border-white/25 rounded-2xl p-4 space-y-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.5)]">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <span
+                                                    className={`px-3 py-0.5 rounded-full text-xs font-extrabold shrink-0 ${roleMeta.badge}`}
+                                                >
+                                                    {roleMeta.label}
+                                                </span>
+                                                <span className="font-extrabold text-amber-300 text-sm truncate">
+                                                    {currentDialog.speaker}
+                                                </span>
+                                            </div>
+                                            <span className="text-xs text-white/65 shrink-0">
+                                                {dialogIndex + 1} / {activeStories.length}
+                                            </span>
+                                        </div>
+
+                                        <p className="text-[15px] text-white/95 leading-relaxed min-h-[3rem] max-h-24 overflow-y-auto">
+                                            {displayedText}
+                                        </p>
+
+                                        <div className="flex justify-end gap-2.5 pt-0.5">
+                                            <button
+                                                onClick={() =>
+                                                    enterExploreWithCheckpoint(activeLevel.id, activeLevel.region)
+                                                }
+                                                className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold active:scale-95"
+                                            >
+                                                Lewati
+                                            </button>
+                                            <button
+                                                onClick={handleNextDialog}
+                                                className="px-5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold active:scale-95"
+                                            >
+                                                {isTyping
+                                                    ? 'Tampilkan Semua'
+                                                    : dialogIndex < activeStories.length - 1
+                                                        ? 'Lanjut'
+                                                        : 'Masuk ke Materi 3D'}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -269,34 +452,27 @@ export default function App() {
 
                         {/* TAHAP 2: EKSPLORASI 3D */}
                         {phase === 'explore' && (
-                            <div className="flex-1 min-h-0 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                                <div className="w-full sm:w-3/5 h-44 sm:h-full shrink-0 rounded-2xl bg-black/25 overflow-hidden border border-white/10">
+                            <div className="flex-1 min-h-0 flex flex-row gap-3">
+                                <div className="w-3/5 h-full shrink-0 rounded-2xl bg-black/25 overflow-hidden border border-white/15">
                                     <ShapeViewer3D shape={activeLevel.shape} color={activeLevel.color} />
                                 </div>
 
-                                <div className="w-full sm:w-2/5 flex-1 min-h-0 bg-black/30 rounded-2xl p-3 sm:p-4 flex flex-col justify-between gap-2 border border-white/10">
-                                    <div className="space-y-2 overflow-y-auto pr-1">
-                                        <h2
-                                            style={{ fontSize: 'clamp(14px, 2.8vh, 20px)' }}
-                                            className="font-extrabold"
-                                        >
+                                <div className="w-2/5 flex-1 min-h-0 bg-black/30 rounded-2xl p-5 flex flex-col justify-between gap-3 border border-white/15">
+                                    <div className="space-y-3 overflow-y-auto pr-1">
+                                        <h2 className="text-2xl font-extrabold">
                                             <span style={{ color: activeLevel.accent }}>{activeLevel.title}</span>
                                         </h2>
-                                        <p
-                                            style={{ fontSize: 'clamp(11px, 2.1vh, 14px)' }}
-                                            className="text-white/85 leading-snug sm:leading-relaxed"
-                                        >
+                                        <p className="text-sm text-white/85 leading-relaxed">
                                             {activeLevel.summary}
                                         </p>
-                                        <div className="space-y-1 pt-1">
-                                            <div className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-amber-300">
+                                        <div className="space-y-1.5 pt-1">
+                                            <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
                                                 Rumus Inti
                                             </div>
                                             {activeLevel.formulas.map((f, idx) => (
                                                 <div
                                                     key={idx}
-                                                    style={{ fontSize: 'clamp(10px, 2vh, 12px)' }}
-                                                    className="bg-white/10 px-2.5 py-1.5 rounded-lg font-semibold"
+                                                    className="bg-white/10 px-3 py-2 rounded-lg text-xs font-semibold"
                                                 >
                                                     {f}
                                                 </div>
@@ -306,7 +482,7 @@ export default function App() {
 
                                     <button
                                         onClick={() => setPhase('quiz')}
-                                        className="w-full py-2.5 sm:py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shrink-0 active:scale-95"
+                                        className="w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm shrink-0 active:scale-95"
                                     >
                                         {activeLevel.isBoss ? 'Mulai Evaluasi Boss' : 'Mulai Tantangan (3 Soal)'}
                                     </button>
@@ -316,17 +492,17 @@ export default function App() {
 
                         {/* TAHAP 3: KUIS 3 SOAL */}
                         {phase === 'quiz' && (
-                            <div className="flex-1 min-h-0 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-                                <div className="w-full sm:w-1/3 h-32 sm:h-full shrink-0 rounded-2xl bg-black/25 overflow-hidden border border-white/10 flex flex-col">
+                            <div className="flex-1 min-h-0 flex flex-row gap-3">
+                                <div className="w-1/3 h-full shrink-0 rounded-2xl bg-black/25 overflow-hidden border border-white/15 flex flex-col">
                                     <div className="flex-1 min-h-0">
                                         <ShapeViewer3D shape={activeLevel.shape} color={activeLevel.color} />
                                     </div>
-                                    <div className="p-1 text-center text-[10px] text-white/70 bg-black/30 truncate">
+                                    <div className="p-1.5 text-center text-[11px] text-white/70 bg-black/30 truncate">
                                         Putar bangun ruang untuk membantu menghitung
                                     </div>
                                 </div>
 
-                                <div className="w-full sm:w-2/3 flex-1 min-h-0">
+                                <div className="w-2/3 flex-1 min-h-0">
                                     <MultiQuestionBoard
                                         questions={activeQuestions}
                                         isBoss={activeLevel.isBoss}
@@ -341,45 +517,39 @@ export default function App() {
 
                 {/* HASIL AKHIR EVALUASI */}
                 {screen === 'result' && (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-3 sm:space-y-4 bg-black/25 rounded-2xl border border-white/10 p-4 overflow-y-auto">
-                        <h2
-                            style={{ fontSize: 'clamp(1.25rem, 4.5vh, 2.25rem)' }}
-                            className="font-extrabold text-emerald-300"
-                        >
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-5 bg-black/25 rounded-2xl border border-white/15 p-6">
+                        <h2 className="text-4xl font-extrabold text-emerald-300">
                             Pulau Jawa Berhasil Diselamatkan!
                         </h2>
-                        <p
-                            style={{ fontSize: 'clamp(0.75rem, 2.2vh, 0.95rem)' }}
-                            className="text-white/85 max-w-md"
-                        >
+                        <p className="text-base text-white/85 max-w-lg">
                             Kamu telah menaklukkan seluruh wilayah dan mengalahkan Raja Geometri di DI Yogyakarta.
                         </p>
-                        <div className="flex flex-wrap justify-center gap-2.5 sm:gap-3">
-                            <div className="bg-black/40 border border-white/15 rounded-xl px-3.5 py-2 sm:px-5 sm:py-3">
-                                <div className="text-[10px] sm:text-xs text-white/70">Poin Latihan</div>
-                                <div className="text-lg sm:text-2xl font-extrabold text-amber-300">{score}</div>
+                        <div className="flex flex-wrap justify-center gap-4">
+                            <div className="bg-black/40 border border-white/15 rounded-xl px-6 py-3">
+                                <div className="text-xs text-white/70">Poin Latihan</div>
+                                <div className="text-3xl font-extrabold text-amber-300">{score}</div>
                             </div>
-                            <div className="bg-black/40 border border-white/15 rounded-xl px-3.5 py-2 sm:px-5 sm:py-3">
-                                <div className="text-[10px] sm:text-xs text-white/70">Skor Evaluasi</div>
-                                <div className="text-lg sm:text-2xl font-extrabold text-emerald-300">{evalScore}</div>
+                            <div className="bg-black/40 border border-white/15 rounded-xl px-6 py-3">
+                                <div className="text-xs text-white/70">Skor Evaluasi</div>
+                                <div className="text-3xl font-extrabold text-emerald-300">{evalScore}</div>
                             </div>
-                            <div className="bg-black/40 border border-white/15 rounded-xl px-3.5 py-2 sm:px-5 sm:py-3">
-                                <div className="text-[10px] sm:text-xs text-white/70">Sisa Nyawa</div>
-                                <div className="text-lg sm:text-2xl font-extrabold text-rose-300">
+                            <div className="bg-black/40 border border-white/15 rounded-xl px-6 py-3">
+                                <div className="text-xs text-white/70">Sisa Nyawa</div>
+                                <div className="text-3xl font-extrabold text-rose-300">
                                     {Number(hp).toFixed(2).replace(/\.00$/, '')}/{maxHp}
                                 </div>
                             </div>
                         </div>
-                        <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+                        <div className="flex flex-wrap justify-center gap-3 pt-1">
                             <button
                                 onClick={() => navigate('map')}
-                                className="px-4 py-2.5 rounded-xl bg-white/20 text-white font-bold text-xs sm:text-sm active:scale-95"
+                                className="px-5 py-2.5 rounded-xl bg-white/20 text-white font-bold text-sm active:scale-95"
                             >
                                 Kembali ke Peta
                             </button>
                             <button
                                 onClick={resetGame}
-                                className="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm active:scale-95"
+                                className="px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm active:scale-95"
                             >
                                 Main Ulang
                             </button>
@@ -394,23 +564,37 @@ export default function App() {
 
                 {/* GAME OVER */}
                 {screen === 'gameover' && (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-4 px-4">
-                        <h2
-                            style={{ fontSize: 'clamp(1.5rem, 5vh, 2.5rem)' }}
-                            className="font-extrabold text-rose-300"
-                        >
-                            GAME OVER
-                        </h2>
-                        <p className="text-xs sm:text-base">Nyawa habis. Skor akhir latihan: {score}</p>
-                        <button
-                            onClick={resetGame}
-                            className="px-5 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm active:scale-95"
-                        >
-                            Ulang dari Awal
-                        </button>
+                    <div className="w-full h-full flex flex-col items-center justify-center text-center space-y-5 px-4">
+                        <h2 className="text-4xl font-extrabold text-rose-300">GAME OVER</h2>
+                        <p className="text-base text-white/85">
+                            Nyawa habis. Skor akhir latihan: {score}
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-3">
+                            {checkpoint && (
+                                <button
+                                    onClick={handleRespawnCheckpoint}
+                                    className="px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm active:scale-95"
+                                >
+                                    Ulang dari Checkpoint ({LEVELS.find((l) => l.id === checkpoint.levelId)?.title})
+                                </button>
+                            )}
+                            <button
+                                onClick={resetGame}
+                                className="px-6 py-3 rounded-xl bg-white/20 text-white font-bold text-sm active:scale-95"
+                            >
+                                Ulang dari Awal
+                            </button>
+                        </div>
                     </div>
                 )}
             </div>
+
+            {checkpointToast && (
+                <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-emerald-500/95 text-slate-950 text-xs font-extrabold shadow-lg">
+                    ✓ {checkpointToast}
+                </div>
+            )}
+            <CloudTransition stage={cloudStage} label={cloudLabel} />
         </StageFrame>
     )
 }
