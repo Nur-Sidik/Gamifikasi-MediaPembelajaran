@@ -1,5 +1,7 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { saveData, loadData, removeData } from '../utils/storage'
 
+const STORAGE_KEY = 'geoventure_state_v2'
 const INITIAL_HP = 5
 
 const DEFAULT_STATE = {
@@ -9,29 +11,113 @@ const DEFAULT_STATE = {
     maxHp: INITIAL_HP,
     unlockedLevels: [1],
     completedLevels: [],
+    discoveredLevels: [],
+    guesses: {},
+    reflections: {},
     timeMode: 'night-to-morning',
     heroGender: 'male',
     muted: false,
     checkpoint: null,
+    lastMapLevelId: 1,
 }
 
 const GameContext = createContext(null)
 
 export function GameProvider({ children }) {
-    const [screen, setScreen] = useState('cover')
-    const [currentLevelId, setCurrentLevelId] = useState(null)
-    const [lastMapLevelId, setLastMapLevelId] = useState(1)
-    const [pendingUnlock, setPendingUnlock] = useState(null) // { fromLevelId, toLevelId }
+    const saved = loadData(STORAGE_KEY, {}) || {}
 
-    const [score, setScore] = useState(DEFAULT_STATE.score)
-    const [evalScore, setEvalScore] = useState(DEFAULT_STATE.evalScore)
-    const [hp, setHp] = useState(DEFAULT_STATE.hp)
-    const [unlockedLevels, setUnlockedLevels] = useState(DEFAULT_STATE.unlockedLevels)
-    const [completedLevels, setCompletedLevels] = useState(DEFAULT_STATE.completedLevels)
-    const [timeMode, setTimeMode] = useState(DEFAULT_STATE.timeMode)
-    const [heroGender, setHeroGender] = useState(DEFAULT_STATE.heroGender)
-    const [muted, setMuted] = useState(DEFAULT_STATE.muted)
-    const [checkpoint, setCheckpoint] = useState(DEFAULT_STATE.checkpoint)
+    const [screen, setScreen] = useState('cover')
+    const [currentLevelId, setCurrentLevelId] = useState(
+        saved.checkpoint?.levelId ?? null
+    )
+    const [lastMapLevelId, setLastMapLevelId] = useState(
+        typeof saved.lastMapLevelId === 'number'
+            ? saved.lastMapLevelId
+            : DEFAULT_STATE.lastMapLevelId
+    )
+    const [pendingUnlock, setPendingUnlock] = useState(null)
+
+    const [score, setScore] = useState(
+        typeof saved.score === 'number' ? saved.score : DEFAULT_STATE.score
+    )
+    const [evalScore, setEvalScore] = useState(
+        typeof saved.evalScore === 'number' ? saved.evalScore : DEFAULT_STATE.evalScore
+    )
+    const [hp, setHp] = useState(
+        typeof saved.hp === 'number' ? saved.hp : DEFAULT_STATE.hp
+    )
+    const [unlockedLevels, setUnlockedLevels] = useState(
+        Array.isArray(saved.unlockedLevels) && saved.unlockedLevels.length > 0
+            ? saved.unlockedLevels
+            : DEFAULT_STATE.unlockedLevels
+    )
+    const [completedLevels, setCompletedLevels] = useState(
+        Array.isArray(saved.completedLevels)
+            ? saved.completedLevels
+            : DEFAULT_STATE.completedLevels
+    )
+    const [discoveredLevels, setDiscoveredLevels] = useState(
+        Array.isArray(saved.discoveredLevels)
+            ? saved.discoveredLevels
+            : DEFAULT_STATE.discoveredLevels
+    )
+    const [guesses, setGuesses] = useState(
+        saved.guesses && typeof saved.guesses === 'object'
+            ? saved.guesses
+            : DEFAULT_STATE.guesses
+    )
+    const [reflections, setReflections] = useState(
+        saved.reflections && typeof saved.reflections === 'object'
+            ? saved.reflections
+            : DEFAULT_STATE.reflections
+    )
+    const [timeMode, setTimeMode] = useState(
+        saved.timeMode ?? DEFAULT_STATE.timeMode
+    )
+    const [heroGender, setHeroGender] = useState(
+        saved.heroGender ?? DEFAULT_STATE.heroGender
+    )
+    const [muted, setMuted] = useState(
+        typeof saved.muted === 'boolean' ? saved.muted : DEFAULT_STATE.muted
+    )
+    const [checkpoint, setCheckpoint] = useState(
+        saved.checkpoint && typeof saved.checkpoint === 'object'
+            ? saved.checkpoint
+            : DEFAULT_STATE.checkpoint
+    )
+
+    // Simpan otomatis setiap ada perubahan progres ke localStorage
+    useEffect(() => {
+        saveData(STORAGE_KEY, {
+            score,
+            evalScore,
+            hp,
+            unlockedLevels,
+            completedLevels,
+            discoveredLevels,
+            guesses,
+            reflections,
+            timeMode,
+            heroGender,
+            muted,
+            checkpoint,
+            lastMapLevelId,
+        })
+    }, [
+        score,
+        evalScore,
+        hp,
+        unlockedLevels,
+        completedLevels,
+        discoveredLevels,
+        guesses,
+        reflections,
+        timeMode,
+        heroGender,
+        muted,
+        checkpoint,
+        lastMapLevelId,
+    ])
 
     const navigate = (nextScreen, levelId = null) => {
         setScreen(nextScreen)
@@ -41,11 +127,39 @@ export function GameProvider({ children }) {
         }
     }
 
-    const addScore = (delta) => setScore((prev) => prev + delta)
-    const addEvalScore = (delta) => setEvalScore((prev) => prev + delta)
+    const addScore = (delta) => setScore((prev) => Math.max(0, prev + delta))
+    const addEvalScore = (delta) => setEvalScore((prev) => Math.max(0, prev + delta))
 
-    const saveCheckpoint = (levelId, phase = 'explore') => {
+    const saveGuess = (levelId, value) => {
+        setGuesses((prev) => ({ ...prev, [levelId]: value }))
+    }
+
+    const saveReflection = (levelId, text) => {
+        setReflections((prev) => ({ ...prev, [levelId]: text }))
+    }
+
+    const markDiscovered = (levelId) => {
+        setDiscoveredLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+    }
+
+    const saveCheckpoint = (levelId, phase = 'story') => {
         setCheckpoint({ levelId, phase })
+        setLastMapLevelId(levelId)
+    }
+
+    // Lanjut dari Cover: langsung ke checkpoint aktif (jika ada), atau ke Peta
+    const resumeProgress = () => {
+        if (hp <= 0) {
+            setHp(DEFAULT_STATE.maxHp)
+        }
+        if (checkpoint) {
+            setCurrentLevelId(checkpoint.levelId)
+            setLastMapLevelId(checkpoint.levelId)
+            setScreen('level')
+            return checkpoint
+        }
+        setScreen('map')
+        return null
     }
 
     const respawnFromCheckpoint = () => {
@@ -55,6 +169,7 @@ export function GameProvider({ children }) {
         }
         setHp(DEFAULT_STATE.maxHp)
         setCurrentLevelId(checkpoint.levelId)
+        setLastMapLevelId(checkpoint.levelId)
         setScreen('level')
         return checkpoint
     }
@@ -76,6 +191,8 @@ export function GameProvider({ children }) {
     const completeLevel = (levelId) => {
         setLastMapLevelId(levelId)
         setCompletedLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+        // Bersihkan checkpoint mid-level karena wilayah ini sudah tuntas
+        setCheckpoint(null)
 
         const nextLevel = levelId + 1
         if (nextLevel <= 6 && !unlockedLevels.includes(nextLevel)) {
@@ -97,12 +214,17 @@ export function GameProvider({ children }) {
 
     const toggleMute = () => setMuted((prev) => !prev)
 
+    // Mulai ulang bersih dari awal (dipicu saat menekan "Mulai Lagi")
     const startNewGame = () => {
+        removeData(STORAGE_KEY)
         setScore(DEFAULT_STATE.score)
         setEvalScore(DEFAULT_STATE.evalScore)
         setHp(DEFAULT_STATE.hp)
         setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
         setCompletedLevels(DEFAULT_STATE.completedLevels)
+        setDiscoveredLevels(DEFAULT_STATE.discoveredLevels)
+        setGuesses(DEFAULT_STATE.guesses)
+        setReflections(DEFAULT_STATE.reflections)
         setCheckpoint(null)
         setPendingUnlock(null)
         setCurrentLevelId(null)
@@ -111,11 +233,15 @@ export function GameProvider({ children }) {
     }
 
     const resetGame = () => {
+        removeData(STORAGE_KEY)
         setScore(DEFAULT_STATE.score)
         setEvalScore(DEFAULT_STATE.evalScore)
         setHp(DEFAULT_STATE.hp)
         setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
         setCompletedLevels(DEFAULT_STATE.completedLevels)
+        setDiscoveredLevels(DEFAULT_STATE.discoveredLevels)
+        setGuesses(DEFAULT_STATE.guesses)
+        setReflections(DEFAULT_STATE.reflections)
         setCheckpoint(null)
         setPendingUnlock(null)
         setCurrentLevelId(null)
@@ -136,6 +262,9 @@ export function GameProvider({ children }) {
                 maxHp: DEFAULT_STATE.maxHp,
                 unlockedLevels,
                 completedLevels,
+                discoveredLevels,
+                guesses,
+                reflections,
                 timeMode,
                 heroGender,
                 muted,
@@ -143,6 +272,9 @@ export function GameProvider({ children }) {
                 navigate,
                 addScore,
                 addEvalScore,
+                saveGuess,
+                saveReflection,
+                markDiscovered,
                 damageHp,
                 healHp,
                 completeLevel,
@@ -151,6 +283,7 @@ export function GameProvider({ children }) {
                 setHeroGender,
                 toggleMute,
                 saveCheckpoint,
+                resumeProgress,
                 respawnFromCheckpoint,
                 startNewGame,
                 resetGame,
