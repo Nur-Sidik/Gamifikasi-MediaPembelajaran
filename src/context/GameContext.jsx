@@ -1,7 +1,5 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-import { saveData, loadData, removeData } from '../utils/storage'
+import { createContext, useContext, useState } from 'react'
 
-const STORAGE_KEY = 'geoventure_state_v1'
 const INITIAL_HP = 5
 
 const DEFAULT_STATE = {
@@ -12,51 +10,53 @@ const DEFAULT_STATE = {
     unlockedLevels: [1],
     completedLevels: [],
     timeMode: 'night-to-morning',
+    heroGender: 'male',
     muted: false,
+    checkpoint: null,
 }
 
 const GameContext = createContext(null)
 
 export function GameProvider({ children }) {
-    const saved = loadData(STORAGE_KEY, {})
     const [screen, setScreen] = useState('cover')
     const [currentLevelId, setCurrentLevelId] = useState(null)
+    const [lastMapLevelId, setLastMapLevelId] = useState(1)
+    const [pendingUnlock, setPendingUnlock] = useState(null) // { fromLevelId, toLevelId }
 
-    const [score, setScore] = useState(saved.score ?? DEFAULT_STATE.score)
-    const [evalScore, setEvalScore] = useState(saved.evalScore ?? DEFAULT_STATE.evalScore)
-    const [hp, setHp] = useState(saved.hp ?? DEFAULT_STATE.hp)
-    const [unlockedLevels, setUnlockedLevels] = useState(
-        saved.unlockedLevels ?? DEFAULT_STATE.unlockedLevels
-    )
-    const [completedLevels, setCompletedLevels] = useState(
-        saved.completedLevels ?? DEFAULT_STATE.completedLevels
-    )
-    const [timeMode, setTimeMode] = useState(saved.timeMode ?? DEFAULT_STATE.timeMode)
-    const [muted, setMuted] = useState(saved.muted ?? DEFAULT_STATE.muted)
-
-    useEffect(() => {
-        saveData(STORAGE_KEY, {
-            score,
-            evalScore,
-            hp,
-            unlockedLevels,
-            completedLevels,
-            timeMode,
-            muted,
-        })
-    }, [score, evalScore, hp, unlockedLevels, completedLevels, timeMode, muted])
+    const [score, setScore] = useState(DEFAULT_STATE.score)
+    const [evalScore, setEvalScore] = useState(DEFAULT_STATE.evalScore)
+    const [hp, setHp] = useState(DEFAULT_STATE.hp)
+    const [unlockedLevels, setUnlockedLevels] = useState(DEFAULT_STATE.unlockedLevels)
+    const [completedLevels, setCompletedLevels] = useState(DEFAULT_STATE.completedLevels)
+    const [timeMode, setTimeMode] = useState(DEFAULT_STATE.timeMode)
+    const [heroGender, setHeroGender] = useState(DEFAULT_STATE.heroGender)
+    const [muted, setMuted] = useState(DEFAULT_STATE.muted)
+    const [checkpoint, setCheckpoint] = useState(DEFAULT_STATE.checkpoint)
 
     const navigate = (nextScreen, levelId = null) => {
         setScreen(nextScreen)
-        if (levelId !== null) setCurrentLevelId(levelId)
+        if (levelId !== null) {
+            setCurrentLevelId(levelId)
+            setLastMapLevelId(levelId)
+        }
     }
 
-    const addScore = (delta) => {
-        setScore((prev) => prev + delta)
+    const addScore = (delta) => setScore((prev) => prev + delta)
+    const addEvalScore = (delta) => setEvalScore((prev) => prev + delta)
+
+    const saveCheckpoint = (levelId, phase = 'explore') => {
+        setCheckpoint({ levelId, phase })
     }
 
-    const addEvalScore = (delta) => {
-        setEvalScore((prev) => prev + delta)
+    const respawnFromCheckpoint = () => {
+        if (!checkpoint) {
+            resetGame()
+            return null
+        }
+        setHp(DEFAULT_STATE.maxHp)
+        setCurrentLevelId(checkpoint.levelId)
+        setScreen('level')
+        return checkpoint
     }
 
     const damageHp = (amount = 0.5) => {
@@ -69,17 +69,24 @@ export function GameProvider({ children }) {
         })
     }
 
-    // Tambah nyawa (maksimal maxHp = 5)
     const healHp = (amount = 0.05) => {
         setHp((prev) => Math.min(DEFAULT_STATE.maxHp, Number((prev + amount).toFixed(2))))
     }
 
     const completeLevel = (levelId) => {
+        setLastMapLevelId(levelId)
         setCompletedLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+
         const nextLevel = levelId + 1
-        if (nextLevel <= 6) {
+        if (nextLevel <= 6 && !unlockedLevels.includes(nextLevel)) {
             setUnlockedLevels((prev) => (prev.includes(nextLevel) ? prev : [...prev, nextLevel]))
+            setPendingUnlock({ fromLevelId: levelId, toLevelId: nextLevel })
         }
+    }
+
+    const clearPendingUnlock = (landedLevelId) => {
+        setPendingUnlock(null)
+        if (landedLevelId) setLastMapLevelId(landedLevelId)
     }
 
     const toggleTimeMode = () => {
@@ -90,14 +97,29 @@ export function GameProvider({ children }) {
 
     const toggleMute = () => setMuted((prev) => !prev)
 
-    const resetGame = () => {
-        removeData(STORAGE_KEY)
+    const startNewGame = () => {
         setScore(DEFAULT_STATE.score)
         setEvalScore(DEFAULT_STATE.evalScore)
         setHp(DEFAULT_STATE.hp)
         setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
         setCompletedLevels(DEFAULT_STATE.completedLevels)
+        setCheckpoint(null)
+        setPendingUnlock(null)
         setCurrentLevelId(null)
+        setLastMapLevelId(1)
+        setScreen('map')
+    }
+
+    const resetGame = () => {
+        setScore(DEFAULT_STATE.score)
+        setEvalScore(DEFAULT_STATE.evalScore)
+        setHp(DEFAULT_STATE.hp)
+        setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
+        setCompletedLevels(DEFAULT_STATE.completedLevels)
+        setCheckpoint(null)
+        setPendingUnlock(null)
+        setCurrentLevelId(null)
+        setLastMapLevelId(1)
         setScreen('cover')
     }
 
@@ -106,6 +128,8 @@ export function GameProvider({ children }) {
             value={{
                 screen,
                 currentLevelId,
+                lastMapLevelId,
+                pendingUnlock,
                 score,
                 evalScore,
                 hp,
@@ -113,15 +137,22 @@ export function GameProvider({ children }) {
                 unlockedLevels,
                 completedLevels,
                 timeMode,
+                heroGender,
                 muted,
+                checkpoint,
                 navigate,
                 addScore,
                 addEvalScore,
                 damageHp,
                 healHp,
                 completeLevel,
+                clearPendingUnlock,
                 toggleTimeMode,
+                setHeroGender,
                 toggleMute,
+                saveCheckpoint,
+                respawnFromCheckpoint,
+                startNewGame,
                 resetGame,
             }}
         >
