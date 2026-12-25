@@ -27,3 +27,56 @@ body,
   animation: breathe 3s ease-in-out infinite;
   transform-origin: bottom center;
 }
+
+/* Awan melintas mulus di kanvas virtual 1280px */
+@keyframes cloudDrift {
+  0% {
+    transform: translate3d(-420px, 0, 0);
+  }
+  100% {
+    transform: translate3d(1380px, 0, 0);
+  }
+}
+
+.animate-cloud-drift {
+  animation: cloudDrift var(--cloud-duration, 55s) linear infinite;
+  animation-delay: var(--cloud-delay, 0s);
+  will-change: transform;
+}
+
+/* Gembok bergetar lalu terbelah dua ke kiri & kanan */
+@keyframes lockSplitLeft {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  12% { transform: translate(-2px, 0) rotate(-7deg); opacity: 1; }
+  24% { transform: translate(2px, 0) rotate(7deg); opacity: 1; }
+  36% { transform: translate(-2px, 0) rotate(-5deg); opacity: 1; }
+  45% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(-28px, -18px) rotate(-45deg) scale(0.85); opacity: 0; }
+}
+
+@keyframes lockSplitRight {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  12% { transform: translate(-2px, 0) rotate(-7deg); opacity: 1; }
+  24% { transform: translate(2px, 0) rotate(7deg); opacity: 1; }
+  36% { transform: translate(-2px, 0) rotate(-5deg); opacity: 1; }
+  45% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(28px, -16px) rotate(45deg) scale(0.85); opacity: 0; }
+}
+
+@keyframes lockBurst {
+  0%, 42% { transform: scale(0.35); opacity: 0; }
+  58% { transform: scale(1.4); opacity: 0.95; }
+  100% { transform: scale(2.3); opacity: 0; }
+}
+
+.animate-lock-left {
+  animation: lockSplitLeft 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-lock-right {
+  animation: lockSplitRight 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-lock-burst {
+  animation: lockBurst 1.05s ease-out forwards;
+}
