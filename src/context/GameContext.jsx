@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { saveData, loadData, removeData } from '../utils/storage'
+import { sanitizePlayerName, parseAndVerifyScoreCode, sortLeaderboard } from '../utils/scoreCode'
 
 const STORAGE_KEY = 'geoventure_state_v2'
+const LEADERBOARD_KEY = 'geoventure_leaderboard_v1'
 const INITIAL_HP = 5
 
 const LEGACY_PHASE_MAP = {
@@ -16,6 +18,7 @@ function normalizePhase(phase) {
 }
 
 const DEFAULT_STATE = {
+    playerName: '',
     score: 0,
     evalScore: 0,
     hp: INITIAL_HP,
@@ -23,6 +26,7 @@ const DEFAULT_STATE = {
     unlockedLevels: [1],
     completedLevels: [],
     discoveredLevels: [],
+    badges: [],
     guesses: {},
     reflections: {},
     timeMode: 'night-to-morning',
@@ -36,6 +40,7 @@ const GameContext = createContext(null)
 
 export function GameProvider({ children }) {
     const saved = loadData(STORAGE_KEY, {}) || {}
+    const savedBoard = loadData(LEADERBOARD_KEY, [])
     const normalizedSavedCp =
         saved.checkpoint && typeof saved.checkpoint === 'object'
             ? {
@@ -55,6 +60,11 @@ export function GameProvider({ children }) {
     )
     const [pendingUnlock, setPendingUnlock] = useState(null)
 
+    const [playerName, setPlayerNameState] = useState(
+        typeof saved.playerName === 'string'
+            ? sanitizePlayerName(saved.playerName)
+            : DEFAULT_STATE.playerName
+    )
     const [score, setScore] = useState(
         typeof saved.score === 'number' ? saved.score : DEFAULT_STATE.score
     )
@@ -79,6 +89,9 @@ export function GameProvider({ children }) {
             ? saved.discoveredLevels
             : DEFAULT_STATE.discoveredLevels
     )
+    const [badges, setBadges] = useState(
+        Array.isArray(saved.badges) ? saved.badges : DEFAULT_STATE.badges
+    )
     const [guesses, setGuesses] = useState(
         saved.guesses && typeof saved.guesses === 'object'
             ? saved.guesses
@@ -100,14 +113,21 @@ export function GameProvider({ children }) {
     )
     const [checkpoint, setCheckpoint] = useState(normalizedSavedCp)
 
+    // Papan peringkat disimpan terpisah agar tidak ikut terhapus saat "Mulai Baru"
+    const [leaderboard, setLeaderboard] = useState(
+        Array.isArray(savedBoard) ? sortLeaderboard(savedBoard) : []
+    )
+
     useEffect(() => {
         saveData(STORAGE_KEY, {
+            playerName,
             score,
             evalScore,
             hp,
             unlockedLevels,
             completedLevels,
             discoveredLevels,
+            badges,
             guesses,
             reflections,
             timeMode,
@@ -117,12 +137,14 @@ export function GameProvider({ children }) {
             lastMapLevelId,
         })
     }, [
+        playerName,
         score,
         evalScore,
         hp,
         unlockedLevels,
         completedLevels,
         discoveredLevels,
+        badges,
         guesses,
         reflections,
         timeMode,
@@ -131,6 +153,14 @@ export function GameProvider({ children }) {
         checkpoint,
         lastMapLevelId,
     ])
+
+    useEffect(() => {
+        saveData(LEADERBOARD_KEY, leaderboard)
+    }, [leaderboard])
+
+    const setPlayerName = (val) => {
+        setPlayerNameState(sanitizePlayerName(val))
+    }
 
     const navigate = (nextScreen, levelId = null) => {
         setScreen(nextScreen)
@@ -149,6 +179,17 @@ export function GameProvider({ children }) {
 
     const saveReflection = (levelId, text) => {
         setReflections((prev) => ({ ...prev, [levelId]: text }))
+    }
+
+    const awardBadge = (badgeId) => {
+        if (!badgeId) return false
+        let added = false
+        setBadges((prev) => {
+            if (prev.includes(badgeId)) return prev
+            added = true
+            return [...prev, badgeId]
+        })
+        return added
     }
 
     const markDiscovered = (levelId) => {
@@ -217,6 +258,35 @@ export function GameProvider({ children }) {
         if (landedLevelId) setLastMapLevelId(landedLevelId)
     }
 
+    const importScoreCode = (rawCode) => {
+        const result = parseAndVerifyScoreCode(rawCode)
+        if (!result.valid) return result
+
+        const newEntry = result.entry
+        let updated = false
+
+        setLeaderboard((prev) => {
+            const existingIdx = prev.findIndex(
+                (item) => item.name.toUpperCase() === newEntry.name.toUpperCase()
+            )
+            let nextList
+            if (existingIdx >= 0) {
+                updated = true
+                nextList = prev.map((item, idx) => (idx === existingIdx ? newEntry : item))
+            } else {
+                nextList = [...prev, newEntry]
+            }
+            return sortLeaderboard(nextList)
+        })
+
+        return { valid: true, entry: newEntry, updated }
+    }
+
+    const clearLeaderboard = () => {
+        removeData(LEADERBOARD_KEY)
+        setLeaderboard([])
+    }
+
     const toggleTimeMode = () => {
         setTimeMode((prev) =>
             prev === 'night-to-morning' ? 'day-to-evening' : 'night-to-morning'
@@ -225,7 +295,8 @@ export function GameProvider({ children }) {
 
     const toggleMute = () => setMuted((prev) => !prev)
 
-    const startNewGame = () => {
+    // Mengosongkan progres dan lencana, TIDAK menghapus papan peringkat
+    const clearProgressOnly = () => {
         removeData(STORAGE_KEY)
         setScore(DEFAULT_STATE.score)
         setEvalScore(DEFAULT_STATE.evalScore)
@@ -233,29 +304,22 @@ export function GameProvider({ children }) {
         setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
         setCompletedLevels(DEFAULT_STATE.completedLevels)
         setDiscoveredLevels(DEFAULT_STATE.discoveredLevels)
+        setBadges(DEFAULT_STATE.badges)
         setGuesses(DEFAULT_STATE.guesses)
         setReflections(DEFAULT_STATE.reflections)
         setCheckpoint(null)
         setPendingUnlock(null)
         setCurrentLevelId(null)
         setLastMapLevelId(1)
+    }
+
+    const startNewGame = () => {
+        clearProgressOnly()
         setScreen('map')
     }
 
     const resetGame = () => {
-        removeData(STORAGE_KEY)
-        setScore(DEFAULT_STATE.score)
-        setEvalScore(DEFAULT_STATE.evalScore)
-        setHp(DEFAULT_STATE.hp)
-        setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
-        setCompletedLevels(DEFAULT_STATE.completedLevels)
-        setDiscoveredLevels(DEFAULT_STATE.discoveredLevels)
-        setGuesses(DEFAULT_STATE.guesses)
-        setReflections(DEFAULT_STATE.reflections)
-        setCheckpoint(null)
-        setPendingUnlock(null)
-        setCurrentLevelId(null)
-        setLastMapLevelId(1)
+        clearProgressOnly()
         setScreen('cover')
     }
 
@@ -266,6 +330,7 @@ export function GameProvider({ children }) {
                 currentLevelId,
                 lastMapLevelId,
                 pendingUnlock,
+                playerName,
                 score,
                 evalScore,
                 hp,
@@ -273,22 +338,28 @@ export function GameProvider({ children }) {
                 unlockedLevels,
                 completedLevels,
                 discoveredLevels,
+                badges,
                 guesses,
                 reflections,
+                leaderboard,
                 timeMode,
                 heroGender,
                 muted,
                 checkpoint,
+                setPlayerName,
                 navigate,
                 addScore,
                 addEvalScore,
                 saveGuess,
                 saveReflection,
                 markDiscovered,
+                awardBadge,
                 damageHp,
                 healHp,
                 completeLevel,
                 clearPendingUnlock,
+                importScoreCode,
+                clearLeaderboard,
                 toggleTimeMode,
                 setHeroGender,
                 toggleMute,

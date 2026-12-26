@@ -1,24 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 
-function createShapeGeometry(type) {
-    switch (type) {
-        case 'balok':
-            return new THREE.BoxGeometry(2.8, 1.5, 1.8)
-        case 'prisma':
-            return new THREE.CylinderGeometry(1.4, 1.4, 2.2, 3)
-        case 'limas-segitiga':
-            return new THREE.ConeGeometry(1.5, 2.3, 3)
-        case 'limas-segiempat':
-            return new THREE.ConeGeometry(1.6, 2.3, 4)
-        case 'kubus':
-        default:
-            return new THREE.BoxGeometry(2, 2, 2)
-    }
-}
-
-function createFacePanel(size, colorHex) {
-    const geom = new THREE.PlaneGeometry(size, size)
+function createRectPanel(w, d, colorHex) {
+    const geom = new THREE.PlaneGeometry(w, d)
     geom.rotateX(-Math.PI / 2)
     const mat = new THREE.MeshStandardMaterial({
         color: colorHex,
@@ -39,73 +23,112 @@ function createFacePanel(size, colorHex) {
     return { holder, disposables: [geom, mat, edges, lineMat] }
 }
 
-function SvgFallbackViewer({ shape, unfoldProgress = 0 }) {
-    const isUnfolded = shape === 'kubus' && unfoldProgress >= 0.45
+function createTriPanel(verts, colorHex) {
+    const geom = new THREE.BufferGeometry()
+    const positions = new Float32Array([
+        verts[0][0], verts[0][1], verts[0][2],
+        verts[1][0], verts[1][1], verts[1][2],
+        verts[2][0], verts[2][1], verts[2][2],
+    ])
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geom.computeVertexNormals()
+
+    const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.4,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+    })
+    const mesh = new THREE.Mesh(geom, mat)
+    const edges = new THREE.EdgesGeometry(geom)
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff })
+    const wire = new THREE.LineSegments(edges, lineMat)
+
+    const holder = new THREE.Group()
+    holder.add(mesh)
+    holder.add(wire)
+    return { holder, disposables: [geom, mat, edges, lineMat] }
+}
+
+function SvgFallbackViewer({ shape, unfoldProgress = 0, orientation = 'rebah' }) {
+    const isUnfolded = unfoldProgress >= 0.45
 
     return (
         <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-            {isUnfolded ? (
-                <svg viewBox="0 0 280 210" className="w-full max-w-[280px] h-auto drop-shadow-lg">
-                    {[
-                        [70, 10, 'Atas'],
-                        [10, 70, 'Kiri'],
-                        [70, 70, 'Alas'],
-                        [130, 70, 'Kanan'],
-                        [190, 70, 'Tutup'],
-                        [70, 130, 'Depan'],
-                    ].map(([x, y, label]) => (
-                        <g key={label}>
-                            <rect
-                                x={x}
-                                y={y}
-                                width="56"
-                                height="56"
-                                rx="4"
-                                fill="rgba(56, 189, 248, 0.72)"
-                                stroke="#ffffff"
-                                strokeWidth="3"
-                            />
-                            <text
-                                x={x + 28}
-                                y={y + 33}
-                                textAnchor="middle"
-                                fill="#0f172a"
-                                fontSize="12"
-                                fontWeight="800"
-                            >
-                                {label}
-                            </text>
-                        </g>
+            {shape === 'kubus' && isUnfolded ? (
+                <svg viewBox="0 0 280 210" className="w-full max-w-[270px] h-auto">
+                    {[[70, 10], [10, 70], [70, 70], [130, 70], [190, 70], [70, 130]].map(([x, y], i) => (
+                        <rect key={i} x={x} y={y} width="54" height="54" rx="4" fill="rgba(56,189,248,0.78)" stroke="#fff" strokeWidth="3" />
                     ))}
                 </svg>
+            ) : shape === 'balok' && isUnfolded ? (
+                <svg viewBox="0 0 320 200" className="w-full max-w-[300px] h-auto">
+                    <rect x="85" y="16" width="90" height="40" rx="3" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="35" y="60" width="46" height="60" rx="3" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="85" y="60" width="90" height="60" rx="3" fill="#10b981" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="179" y="60" width="46" height="60" rx="3" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="229" y="60" width="90" height="60" rx="3" fill="#10b981" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="85" y="124" width="90" height="40" rx="3" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                </svg>
+            ) : shape === 'prisma' && isUnfolded ? (
+                <svg viewBox="0 0 300 200" className="w-full max-w-[290px] h-auto">
+                    <polygon points="118,52 182,52 150,12" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="52" y="54" width="64" height="92" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="118" y="54" width="64" height="92" fill="#fbbf24" stroke="#fff" strokeWidth="2.5" />
+                    <rect x="184" y="54" width="64" height="92" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                    <polygon points="118,148 182,148 150,188" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                </svg>
+            ) : shape === 'limas-segiempat' && isUnfolded ? (
+                <svg viewBox="0 0 260 220" className="w-full max-w-[240px] h-auto">
+                    <rect x="92" y="72" width="76" height="76" fill="#a78bfa" stroke="#fff" strokeWidth="2.5" />
+                    <polygon points="92,72 168,72 130,14" fill="#c4b5fd" stroke="#fff" strokeWidth="2.5" />
+                    <polygon points="92,148 168,148 130,206" fill="#c4b5fd" stroke="#fff" strokeWidth="2.5" />
+                    <polygon points="92,72 92,148 34,110" fill="#8b5cf6" stroke="#fff" strokeWidth="2.5" />
+                    <polygon points="168,72 168,148 226,110" fill="#8b5cf6" stroke="#fff" strokeWidth="2.5" />
+                </svg>
             ) : (
-                <svg viewBox="0 0 240 200" className="w-full max-w-[240px] h-auto drop-shadow-lg">
+                <svg viewBox="0 0 240 200" className="w-full max-w-[230px] h-auto">
                     {shape === 'prisma' ? (
+                        orientation === 'tegak' ? (
+                            <>
+                                <polygon points="75,55 165,55 120,25" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                                <rect x="75" y="55" width="90" height="105" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                                <polygon points="75,160 165,160 120,184" fill="#0284c7" stroke="#fff" strokeWidth="2.5" />
+                            </>
+                        ) : (
+                            <>
+                                <polygon points="48,150 96,60 144,150" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                                <polygon points="96,60 166,42 208,132 144,150" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                            </>
+                        )
+                    ) : shape === 'limas-segitiga' ? (
                         <>
-                            <polygon points="60,150 120,55 180,150" fill="rgba(251,191,36,0.75)" stroke="#fff" strokeWidth="3" />
-                            <polygon points="120,55 170,35 215,125 180,150" fill="rgba(245,158,11,0.55)" stroke="#fff" strokeWidth="3" />
+                            <polygon points="120,26 52,154 134,174" fill="rgba(244,114,182,0.82)" stroke="#fff" strokeWidth="2.5" />
+                            <polygon points="120,26 134,174 196,138" fill="rgba(219,39,119,0.72)" stroke="#fff" strokeWidth="2.5" />
                         </>
-                    ) : shape === 'limas-segitiga' || shape === 'limas-segiempat' ? (
+                    ) : shape === 'limas-segiempat' ? (
                         <>
-                            <polygon points="120,28 50,155 135,172" fill="rgba(244,114,182,0.78)" stroke="#fff" strokeWidth="3" />
-                            <polygon points="120,28 135,172 195,142" fill="rgba(167,139,250,0.68)" stroke="#fff" strokeWidth="3" />
+                            <polygon points="120,26 48,148 124,174" fill="rgba(167,139,250,0.85)" stroke="#fff" strokeWidth="2.5" />
+                            <polygon points="120,26 124,174 196,144" fill="rgba(124,58,237,0.78)" stroke="#fff" strokeWidth="2.5" />
                         </>
                     ) : shape === 'balok' ? (
                         <>
-                            <polygon points="35,75 155,75 195,45 75,45" fill="rgba(52,211,153,0.85)" stroke="#fff" strokeWidth="3" />
-                            <rect x="35" y="75" width="120" height="80" fill="rgba(16,185,129,0.72)" stroke="#fff" strokeWidth="3" />
-                            <polygon points="155,75 195,45 195,125 155,155" fill="rgba(5,150,105,0.78)" stroke="#fff" strokeWidth="3" />
+                            <polygon points="35,75 155,75 195,45 75,45" fill="#10b981" stroke="#fff" strokeWidth="2.5" />
+                            <rect x="35" y="75" width="120" height="78" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
+                            <polygon points="155,75 195,45 195,123 155,153" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
                         </>
                     ) : (
                         <>
-                            <polygon points="65,65 150,65 185,38 100,38" fill="rgba(125,211,252,0.88)" stroke="#fff" strokeWidth="3" />
-                            <rect x="65" y="65" width="85" height="85" fill="rgba(56,189,248,0.78)" stroke="#fff" strokeWidth="3" />
-                            <polygon points="150,65 185,38 185,123 150,150" fill="rgba(14,165,233,0.82)" stroke="#fff" strokeWidth="3" />
+                            <polygon points="65,65 150,65 185,38 100,38" fill="#7dd3fc" stroke="#fff" strokeWidth="2.5" />
+                            <rect x="65" y="65" width="85" height="85" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
+                            <polygon points="150,65 185,38 185,123 150,150" fill="#0284c7" stroke="#fff" strokeWidth="2.5" />
                         </>
                     )}
                 </svg>
             )}
-            <p className="mt-2 text-sm font-bold text-white/80">
+            <p className="mt-2 text-base font-bold text-white/80">
                 Mode gambar 2D (pengganti 3D aktif)
             </p>
         </div>
@@ -117,14 +140,20 @@ export default function ShapeViewer3D({
     color = 0x38bdf8,
     autoRotate = true,
     unfoldProgress = 0,
+    orientation = 'rebah', // 'rebah' | 'tegak' khusus prisma
 }) {
     const containerRef = useRef(null)
     const unfoldRef = useRef(unfoldProgress)
+    const orientRef = useRef(orientation)
     const [webglFailed, setWebglFailed] = useState(false)
 
     useEffect(() => {
         unfoldRef.current = unfoldProgress
     }, [unfoldProgress])
+
+    useEffect(() => {
+        orientRef.current = orientation
+    }, [orientation])
 
     useEffect(() => {
         const container = containerRef.current
@@ -152,7 +181,7 @@ export default function ShapeViewer3D({
         container.innerHTML = ''
         container.appendChild(renderer.domElement)
 
-        const ambient = new THREE.AmbientLight(0xffffff, 0.8)
+        const ambient = new THREE.AmbientLight(0xffffff, 0.82)
         scene.add(ambient)
 
         const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.9)
@@ -163,62 +192,169 @@ export default function ShapeViewer3D({
         scene.add(group)
 
         const disposables = []
-        let cubeRig = null
+        let rig = null
 
-        if (shape === 'kubus') {
-            const S = 1.6
+        if (shape === 'kubus' || shape === 'balok') {
+            const P = shape === 'balok' ? 2.2 : 1.6
+            const L = shape === 'balok' ? 1.45 : 1.6
+            const T = shape === 'balok' ? 1.05 : 1.6
+
+            // Pasangan warna kongruen jelas pada balok
+            const cTopBot = shape === 'balok' ? 0x10b981 : color
+            const cFrontBack = shape === 'balok' ? 0xf59e0b : 0x0ea5e9
+            const cLeftRight = shape === 'balok' ? 0x38bdf8 : 0x0284c7
+
             const rigRoot = new THREE.Group()
             group.add(rigRoot)
 
-            const bottom = createFacePanel(S, color)
-            disposables.push(...bottom.disposables)
+            const bottom = createRectPanel(P, L, cTopBot)
             rigRoot.add(bottom.holder)
+            disposables.push(...bottom.disposables)
 
             const frontHinge = new THREE.Group()
-            frontHinge.position.set(0, 0, S / 2)
-            const front = createFacePanel(S, 0x0ea5e9)
-            front.holder.position.set(0, 0, S / 2)
+            frontHinge.position.set(0, 0, L / 2)
+            const front = createRectPanel(P, T, cFrontBack)
+            front.holder.position.set(0, 0, T / 2)
             frontHinge.add(front.holder)
             rigRoot.add(frontHinge)
             disposables.push(...front.disposables)
 
             const backHinge = new THREE.Group()
-            backHinge.position.set(0, 0, -S / 2)
-            const back = createFacePanel(S, 0x0284c7)
-            back.holder.position.set(0, 0, -S / 2)
+            backHinge.position.set(0, 0, -L / 2)
+            const back = createRectPanel(P, T, cFrontBack)
+            back.holder.position.set(0, 0, -T / 2)
             backHinge.add(back.holder)
             rigRoot.add(backHinge)
             disposables.push(...back.disposables)
 
             const topHinge = new THREE.Group()
-            topHinge.position.set(0, 0, -S)
-            const top = createFacePanel(S, 0x7dd3fc)
-            top.holder.position.set(0, 0, -S / 2)
+            topHinge.position.set(0, 0, -T)
+            const top = createRectPanel(P, L, cTopBot)
+            top.holder.position.set(0, 0, -L / 2)
             topHinge.add(top.holder)
             backHinge.add(topHinge)
             disposables.push(...top.disposables)
 
             const rightHinge = new THREE.Group()
-            rightHinge.position.set(S / 2, 0, 0)
-            const right = createFacePanel(S, 0x38bdf8)
-            right.holder.position.set(S / 2, 0, 0)
+            rightHinge.position.set(P / 2, 0, 0)
+            const right = createRectPanel(T, L, cLeftRight)
+            right.holder.position.set(T / 2, 0, 0)
             rightHinge.add(right.holder)
             rigRoot.add(rightHinge)
             disposables.push(...right.disposables)
 
             const leftHinge = new THREE.Group()
-            leftHinge.position.set(-S / 2, 0, 0)
-            const left = createFacePanel(S, 0x38bdf8)
-            left.holder.position.set(-S / 2, 0, 0)
+            leftHinge.position.set(-P / 2, 0, 0)
+            const left = createRectPanel(T, L, cLeftRight)
+            left.holder.position.set(-T / 2, 0, 0)
             leftHinge.add(left.holder)
             rigRoot.add(leftHinge)
             disposables.push(...left.disposables)
 
-            cubeRig = { S, rigRoot, frontHinge, backHinge, topHinge, rightHinge, leftHinge }
+            rig = { type: 'box', T, rigRoot, frontHinge, backHinge, topHinge, rightHinge, leftHinge }
+            group.rotation.y = 0.55
+            group.rotation.x = 0.2
+        } else if (shape === 'prisma') {
+            const A = 1.45
+            const H_TRI = (A * Math.sqrt(3)) / 2
+            const LEN = 2.2
+
+            const rigRoot = new THREE.Group()
+            group.add(rigRoot)
+
+            // 3 persegi panjang (sisi tegak = kuning/oranye)
+            const mid = createRectPanel(A, LEN, 0xfbbf24)
+            rigRoot.add(mid.holder)
+            disposables.push(...mid.disposables)
+
+            const leftHinge = new THREE.Group()
+            leftHinge.position.set(-A / 2, 0, 0)
+            const leftFace = createRectPanel(A, LEN, 0xf59e0b)
+            leftFace.holder.position.set(-A / 2, 0, 0)
+            leftHinge.add(leftFace.holder)
+            rigRoot.add(leftHinge)
+            disposables.push(...leftFace.disposables)
+
+            const rightHinge = new THREE.Group()
+            rightHinge.position.set(A / 2, 0, 0)
+            const rightFace = createRectPanel(A, LEN, 0xf59e0b)
+            rightFace.holder.position.set(A / 2, 0, 0)
+            rightHinge.add(rightFace.holder)
+            rigRoot.add(rightHinge)
+            disposables.push(...rightFace.disposables)
+
+            // 2 segitiga alas & tutup (biru cerah agar kontras)
+            const frontHinge = new THREE.Group()
+            frontHinge.position.set(0, 0, LEN / 2)
+            const frontTri = createTriPanel(
+                [[-A / 2, 0, 0], [A / 2, 0, 0], [0, 0, H_TRI]],
+                0x38bdf8
+            )
+            frontHinge.add(frontTri.holder)
+            rigRoot.add(frontHinge)
+            disposables.push(...frontTri.disposables)
+
+            const backHinge = new THREE.Group()
+            backHinge.position.set(0, 0, -LEN / 2)
+            const backTri = createTriPanel(
+                [[-A / 2, 0, 0], [A / 2, 0, 0], [0, 0, -H_TRI]],
+                0x38bdf8
+            )
+            backHinge.add(backTri.holder)
+            rigRoot.add(backHinge)
+            disposables.push(...backTri.disposables)
+
+            rig = { type: 'prisma', H_TRI, rigRoot, leftHinge, rightHinge, frontHinge, backHinge }
             group.rotation.y = 0.55
             group.rotation.x = 0.18
+        } else if (shape === 'limas-segiempat') {
+            const B = 1.75
+            const SH = 1.85
+            const foldMax = Math.PI - Math.acos((B / 2) / SH)
+
+            const rigRoot = new THREE.Group()
+            group.add(rigRoot)
+
+            // Alas persegi
+            const base = createRectPanel(B, B, 0x7c3aed)
+            rigRoot.add(base.holder)
+            disposables.push(...base.disposables)
+
+            // 4 sisi tegak segitiga
+            const frontHinge = new THREE.Group()
+            frontHinge.position.set(0, 0, B / 2)
+            const frontTri = createTriPanel([[-B / 2, 0, 0], [B / 2, 0, 0], [0, 0, SH]], 0xa78bfa)
+            frontHinge.add(frontTri.holder)
+            rigRoot.add(frontHinge)
+            disposables.push(...frontTri.disposables)
+
+            const backHinge = new THREE.Group()
+            backHinge.position.set(0, 0, -B / 2)
+            const backTri = createTriPanel([[-B / 2, 0, 0], [B / 2, 0, 0], [0, 0, -SH]], 0xa78bfa)
+            backHinge.add(backTri.holder)
+            rigRoot.add(backHinge)
+            disposables.push(...backTri.disposables)
+
+            const rightHinge = new THREE.Group()
+            rightHinge.position.set(B / 2, 0, 0)
+            const rightTri = createTriPanel([[0, 0, -B / 2], [0, 0, B / 2], [SH, 0, 0]], 0xc4b5fd)
+            rightHinge.add(rightTri.holder)
+            rigRoot.add(rightHinge)
+            disposables.push(...rightTri.disposables)
+
+            const leftHinge = new THREE.Group()
+            leftHinge.position.set(-B / 2, 0, 0)
+            const leftTri = createTriPanel([[0, 0, -B / 2], [0, 0, B / 2], [-SH, 0, 0]], 0xc4b5fd)
+            leftHinge.add(leftTri.holder)
+            rigRoot.add(leftHinge)
+            disposables.push(...leftTri.disposables)
+
+            rig = { type: 'limas4', foldMax, rigRoot, frontHinge, backHinge, rightHinge, leftHinge }
+            group.rotation.y = 0.55
+            group.rotation.x = 0.2
         } else {
-            const geometry = createShapeGeometry(shape)
+            // Limas segitiga (Tetrahedron/Cone 3 sisi)
+            const geometry = new THREE.ConeGeometry(1.5, 2.2, 3)
             const material = new THREE.MeshStandardMaterial({
                 color,
                 roughness: 0.45,
@@ -280,23 +416,44 @@ export default function ShapeViewer3D({
         let frameId
         const animate = () => {
             frameId = requestAnimationFrame(animate)
+            const u = Math.max(0, Math.min(1, unfoldRef.current))
 
-            if (cubeRig) {
-                const u = Math.max(0, Math.min(1, unfoldRef.current))
+            if (rig?.type === 'box') {
                 const angle = (1 - u) * (Math.PI / 2)
-                cubeRig.frontHinge.rotation.x = -angle
-                cubeRig.backHinge.rotation.x = angle
-                cubeRig.topHinge.rotation.x = angle
-                cubeRig.rightHinge.rotation.z = angle
-                cubeRig.leftHinge.rotation.z = -angle
-                cubeRig.rigRoot.position.y = -(cubeRig.S / 2) * (1 - u)
-                cubeRig.rigRoot.position.z = u * 0.55
+                rig.frontHinge.rotation.x = -angle
+                rig.backHinge.rotation.x = angle
+                rig.topHinge.rotation.x = angle
+                rig.rightHinge.rotation.z = angle
+                rig.leftHinge.rotation.z = -angle
+                rig.rigRoot.position.y = -(rig.T / 2) * (1 - u)
+                rig.rigRoot.position.z = u * 0.5
+                camera.position.set(0, 2.0 + u * 4.2, 5.4 + u * 2.4)
+                camera.lookAt(0, 0, 0)
+            } else if (rig?.type === 'prisma') {
+                const sideAngle = (1 - u) * ((2 * Math.PI) / 3)
+                const endAngle = (1 - u) * (Math.PI / 2)
+                rig.leftHinge.rotation.z = -sideAngle
+                rig.rightHinge.rotation.z = sideAngle
+                rig.frontHinge.rotation.x = -endAngle
+                rig.backHinge.rotation.x = endAngle
 
-                camera.position.set(0, 2.0 + u * 3.8, 5.2 + u * 2.2)
+                const targetStand = orientRef.current === 'tegak' && u < 0.08 ? -Math.PI / 2 : 0
+                rig.rigRoot.rotation.x += (targetStand - rig.rigRoot.rotation.x) * 0.12
+                rig.rigRoot.position.y = -(rig.H_TRI / 2) * (1 - u) * (targetStand === 0 ? 1 : 0)
+                camera.position.set(0, 2.0 + u * 4.2, 5.4 + u * 2.4)
+                camera.lookAt(0, 0, 0)
+            } else if (rig?.type === 'limas4') {
+                const fold = (1 - u) * rig.foldMax
+                rig.frontHinge.rotation.x = -fold
+                rig.backHinge.rotation.x = fold
+                rig.rightHinge.rotation.z = fold
+                rig.leftHinge.rotation.z = -fold
+                rig.rigRoot.position.y = -0.75 * (1 - u)
+                camera.position.set(0, 2.0 + u * 4.4, 5.4 + u * 2.5)
                 camera.lookAt(0, 0, 0)
             }
 
-            if (autoRotate && !isDragging && unfoldRef.current < 0.05) {
+            if (autoRotate && !isDragging && u < 0.05) {
                 group.rotation.y += 0.007
             }
 
@@ -316,7 +473,7 @@ export default function ShapeViewer3D({
     }, [shape, color, autoRotate])
 
     if (webglFailed) {
-        return <SvgFallbackViewer shape={shape} unfoldProgress={unfoldProgress} />
+        return <SvgFallbackViewer shape={shape} unfoldProgress={unfoldProgress} orientation={orientation} />
     }
 
     return <div ref={containerRef} className="w-full h-full" />
