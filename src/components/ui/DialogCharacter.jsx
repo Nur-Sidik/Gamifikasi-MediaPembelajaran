@@ -4,6 +4,22 @@ import { Crown, Sparkles, UserRound, ShieldAlert, Skull } from 'lucide-react'
 const EXPRESSIONS = ['idle', 'blink', 'talk1', 'talk2']
 const BASE = import.meta.env.BASE_URL
 
+const SPEAKER_TO_ID = {
+    'Peri Lila': 'fairy',
+    'Putri Sekar': 'princess',
+    'Bu Ratna': 'bu_ratna',
+    'Dika': 'dika',
+    'Pak Asep': 'pak_asep',
+    'Mbah Darmi': 'mbah_darmi',
+    'Bu Lurah': 'bu_lurah',
+    'Slime Kubik': 'monster_1',
+    'Golem Kotak': 'monster_2',
+    'Penjaga Prisma': 'monster_3',
+    'Roh Piramid Tiga': 'monster_4',
+    'Titan Limas': 'monster_5',
+    'Raja Geometri': 'monster_6',
+}
+
 function NeutralPortrait({ role, speaker, isTalking }) {
     const config = {
         princess: {
@@ -67,24 +83,25 @@ export default function DialogCharacter({
 
     // Narator tidak menampilkan gambar karakter
     const shouldHide = role === 'narrator'
-    // Putri dan warga menggunakan placeholder netral (bukan avatar pemain)
-    const useNeutralOnly = role === 'villager' || role === 'princess'
+    const mappedId = SPEAKER_TO_ID[speaker]
+    const resolvedId = mappedId || characterId
+    const isAnimated = Boolean(mappedId) || animated
 
     useEffect(() => {
         setImgError(false)
         setFrame('idle')
-    }, [characterId, role])
+    }, [resolvedId, role])
 
     useEffect(() => {
-        if (shouldHide || useNeutralOnly || !animated) return
+        if (shouldHide || !isAnimated) return
         EXPRESSIONS.forEach((exp) => {
             const img = new Image()
-            img.src = `${BASE}characters/${characterId}_${exp}.webp`
+            img.src = `${BASE}characters/${resolvedId}_${exp}.webp`
         })
-    }, [characterId, animated, shouldHide, useNeutralOnly])
+    }, [resolvedId, isAnimated, shouldHide])
 
     useEffect(() => {
-        if (shouldHide || useNeutralOnly || !animated || !isTalking) {
+        if (shouldHide || !isAnimated || !isTalking) {
             setFrame('idle')
             return
         }
@@ -98,10 +115,10 @@ export default function DialogCharacter({
         }, 140)
 
         return () => clearInterval(talkInterval)
-    }, [isTalking, animated, shouldHide, useNeutralOnly])
+    }, [isTalking, isAnimated, shouldHide])
 
     useEffect(() => {
-        if (shouldHide || useNeutralOnly || !animated) return
+        if (shouldHide || !isAnimated) return
         let blinkTimeout
         let resetTimeout
 
@@ -125,27 +142,27 @@ export default function DialogCharacter({
             clearTimeout(blinkTimeout)
             clearTimeout(resetTimeout)
         }
-    }, [isTalking, animated, shouldHide, useNeutralOnly])
+    }, [isTalking, isAnimated, shouldHide])
 
     if (shouldHide) {
         return null
     }
 
-    if (useNeutralOnly || imgError) {
+    if (imgError) {
         return <NeutralPortrait role={role} speaker={speaker} isTalking={isTalking} />
     }
 
-    const src = animated
-        ? `${BASE}characters/${characterId}_${frame}.webp`
-        : `${BASE}characters/${characterId}.webp`
+    const src = isAnimated
+        ? `${BASE}characters/${resolvedId}_${frame}.webp`
+        : `${BASE}characters/${resolvedId}.webp`
 
     return (
         <img
             src={src}
-            alt={`Karakter ${speaker || characterId}`}
+            alt={`Karakter ${speaker || resolvedId}`}
             draggable={false}
             onError={() => setImgError(true)}
-            className={`select-none object-contain ${!animated && isTalking ? 'scale-[1.03]' : 'scale-100'} ${className}`}
+            className={`select-none object-contain ${!isAnimated && isTalking ? 'scale-[1.03]' : 'scale-100'} ${className}`}
         />
     )
 }
