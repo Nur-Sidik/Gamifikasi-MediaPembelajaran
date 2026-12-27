@@ -23,6 +23,7 @@ import ObjectivesScreen from './pages/ObjectivesScreen'
 import CreditsScreen from './pages/CreditsScreen'
 import BadgesScreen from './pages/BadgesScreen'
 import LeaderboardScreen from './pages/LeaderboardScreen'
+import DeveloperScreen from './pages/DeveloperScreen'
 import HeartBar from './components/ui/HeartBar'
 import DialogCharacter from './components/ui/DialogCharacter'
 import CloudTransition from './components/ui/CloudTransition'
@@ -40,6 +41,10 @@ import {
 } from './data/materials'
 
 const BASE = import.meta.env.BASE_URL
+
+// Kekuatan blur latar halaman menu (makin besar makin buram)
+const MENU_BLUR_PX = 4
+const MENU_SCREENS = ['guide', 'objectives', 'credits', 'developer', 'badges', 'leaderboard']
 
 const ROLE_STYLES = {
     narrator: { label: 'Cerita', badge: 'bg-slate-600 text-white' },
@@ -65,6 +70,7 @@ export default function App() {
         unlockedLevels,
         completedLevels,
         discoveredLevels,
+        scoredQuestions,
         badges,
         guesses,
         reflections,
@@ -82,6 +88,7 @@ export default function App() {
         saveReflection,
         saveMateriProgress,
         markDiscovered,
+        recordQuestionTiers,
         awardBadge,
         damageHp,
         healHp,
@@ -391,7 +398,21 @@ export default function App() {
 
     return (
         <StageFrame className={`bg-gradient-to-br ${bgTheme} text-white transition-all duration-700`}>
-            <div className="w-full h-full flex flex-col p-3 gap-2.5">
+            {/* Latar halaman menu: gambar cover + efek kaca buram */}
+            {MENU_SCREENS.includes(screen) && (
+                <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <img
+                        src={`${BASE}maps/${isNight ? 'cover-night.webp' : 'cover-day.webp'}`}
+                        alt=""
+                        draggable={false}
+                        className="absolute inset-0 w-full h-full object-cover scale-110 select-none"
+                        style={{ filter: `blur(${MENU_BLUR_PX}px)` }}
+                    />
+                    <div className="absolute inset-0 bg-slate-950/35" />
+                </div>
+            )}
+
+            <div className="relative w-full h-full flex flex-col p-3 gap-2.5">
                 {/* COVER */}
                 {screen === 'cover' && (
                     <div className="relative w-full h-full flex flex-col items-center justify-center text-center px-6 overflow-hidden rounded-2xl">
@@ -523,6 +544,9 @@ export default function App() {
                                     <Trophy className="w-5 h-5" />
                                     <span>Papan Peringkat</span>
                                 </button>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2.5 justify-center">
                                 <button
                                     onClick={() => navigate('guide')}
                                     className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
@@ -540,6 +564,12 @@ export default function App() {
                                     className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
                                 >
                                     Kredit
+                                </button>
+                                <button
+                                    onClick={() => navigate('developer')}
+                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
+                                >
+                                    Pengembang
                                 </button>
                             </div>
                         </div>
@@ -804,6 +834,7 @@ export default function App() {
                                 <div className="w-2/3 flex-1 min-h-0">
                                     <MultiQuestionBoard
                                         questions={activeQuestions}
+                                        scoredMap={scoredQuestions}
                                         isBoss={activeLevel.isBoss}
                                         muted={muted}
                                         onCheckResult={handleCheckQuiz}
@@ -969,6 +1000,7 @@ export default function App() {
                 {screen === 'guide' && <GuideScreen onBack={() => navigate('cover')} />}
                 {screen === 'objectives' && <ObjectivesScreen onBack={() => navigate('cover')} />}
                 {screen === 'credits' && <CreditsScreen onBack={() => navigate('cover')} />}
+                {screen === 'developer' && <DeveloperScreen onBack={() => navigate('cover')} />}
 
                 {/* GAME OVER */}
                 {screen === 'gameover' && (
