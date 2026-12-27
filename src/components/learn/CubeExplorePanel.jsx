@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle2, XCircle, Layers, Grid2X2 } from 'lucide-react'
+import { CheckCircle2, XCircle, Layers, Grid2X2, RotateCcw } from 'lucide-react'
 import ShapeViewer3D from '../../game/ShapeViewer3D'
 import { playSound } from '../../utils/sound'
 
@@ -30,23 +30,47 @@ function NetMiniSvg({ cells = [], highlight = 'default' }) {
     )
 }
 
-export default function CubeExplorePanel({ material, color, muted = false }) {
-    const [task, setTask] = useState(0) // 0: Buka-tutup 3D, 1: Tebak 4 pola
-    const [unfold, setUnfold] = useState(0)
-    const [testedMap, setTestedMap] = useState({})
+export default function CubeExplorePanel({
+    material,
+    color,
+    savedState = {},
+    onUpdateState,
+    muted = false,
+}) {
+    const [task, setTaskState] = useState(typeof savedState.task === 'number' ? savedState.task : 0)
+    const [unfold, setUnfoldState] = useState(typeof savedState.unfold === 'number' ? savedState.unfold : 0)
+    const [testedMap, setTestedMap] = useState(savedState.testedMap || {})
     const [lastFeedback, setLastFeedback] = useState(null)
 
     const candidates = material?.explore?.netCandidates || []
 
+    const setTask = (next) => {
+        setTaskState(next)
+        onUpdateState?.({ task: next })
+    }
+
+    const setUnfold = (next) => {
+        setUnfoldState(next)
+        onUpdateState?.({ unfold: next })
+    }
+
     const handleTestNet = (item) => {
-        setTestedMap((prev) => ({ ...prev, [item.id]: item.isValid }))
+        const nextMap = { ...testedMap, [item.id]: item.isValid }
+        setTestedMap(nextMap)
         setLastFeedback(item)
+        onUpdateState?.({ testedMap: nextMap })
         playSound(item.isValid ? 'correct' : 'wrong', muted)
+    }
+
+    const handleRetryNets = () => {
+        setTestedMap({})
+        setLastFeedback(null)
+        onUpdateState?.({ testedMap: {} })
+        playSound('click', muted)
     }
 
     return (
         <div className="flex-1 min-h-0 flex flex-col gap-3">
-            {/* Switcher Satu Layar Satu Tugas */}
             <div className="grid grid-cols-2 gap-3 shrink-0">
                 <button
                     type="button"
@@ -80,7 +104,6 @@ export default function CubeExplorePanel({ material, color, muted = false }) {
                 </button>
             </div>
 
-            {/* TUGAS 1: BUKA-TUTUP MODEL 3D */}
             {task === 0 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-4">
@@ -145,12 +168,23 @@ export default function CubeExplorePanel({ material, color, muted = false }) {
                 </div>
             )}
 
-            {/* TUGAS 2: TEBAK POLA 6 PERSEGI */}
             {task === 1 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                    <p className="text-xl font-extrabold text-white">
-                        {material.explore.netInstruction}
-                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-xl font-extrabold text-white">
+                            {material.explore.netInstruction}
+                        </p>
+                        {Object.keys(testedMap).length > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleRetryNets}
+                                className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 shrink-0 active:scale-95"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                <span>Coba Lagi dari Awal</span>
+                            </button>
+                        )}
+                    </div>
 
                     <div className="flex-1 min-h-0 grid grid-cols-4 gap-3 items-center">
                         {candidates.map((item) => {

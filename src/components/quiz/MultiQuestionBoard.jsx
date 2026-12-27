@@ -4,6 +4,7 @@ import { playSound } from '../../utils/sound'
 
 export default function MultiQuestionBoard({
     questions = [],
+    scoredMap = {},
     onCheckResult,
     onContinue,
     isBoss = false,
@@ -41,12 +42,24 @@ export default function MultiQuestionBoard({
         if (!allAnswered || checked) return
         const nextAttempt = attemptCount + 1
         let correctCount = 0
+        let newlyCorrectCount = 0
+        let earnedPoints = 0
         const nextLocked = { ...lockedCorrect }
+        const newlyScoredIds = []
+
+        const tierPoints = nextAttempt === 1 ? 10 : nextAttempt === 2 ? 5 : 0
 
         questions.forEach((item) => {
             if (selected[item.id] === item.answerIndex) {
                 correctCount += 1
                 nextLocked[item.id] = true
+
+                const prevTier = scoredMap[item.id] || 0
+                if (tierPoints > prevTier) {
+                    newlyCorrectCount += 1
+                    earnedPoints += tierPoints - prevTier
+                    newlyScoredIds.push({ id: item.id, tier: tierPoints })
+                }
             }
         })
 
@@ -61,6 +74,9 @@ export default function MultiQuestionBoard({
             onCheckResult({
                 correctCount,
                 wrongCount,
+                newlyCorrectCount,
+                earnedPoints,
+                newlyScoredIds,
                 total: questions.length,
                 attempt: nextAttempt,
                 isFirstAttempt: nextAttempt === 1,
@@ -99,7 +115,6 @@ export default function MultiQuestionBoard({
 
     return (
         <div className="w-full h-full flex flex-col gap-3 min-h-0">
-            {/* Tab Nomor Soal (Satu Layar Satu Soal) */}
             <div className="grid grid-cols-3 gap-2.5 shrink-0">
                 {questions.map((item, idx) => {
                     const answered = selected[item.id] !== undefined
@@ -140,7 +155,6 @@ export default function MultiQuestionBoard({
                 })}
             </div>
 
-            {/* Kartu Soal Aktif */}
             <div className="flex-1 min-h-0 bg-slate-950/65 border border-white/20 rounded-2xl p-5 flex flex-col justify-between gap-3 overflow-y-auto">
                 <div className="space-y-4">
                     <div className="flex items-start justify-between gap-3">
@@ -207,7 +221,6 @@ export default function MultiQuestionBoard({
                     )}
                 </div>
 
-                {/* Navigasi Antar Soal */}
                 <div className="flex items-center justify-between pt-2">
                     <button
                         type="button"
@@ -245,7 +258,6 @@ export default function MultiQuestionBoard({
                 </div>
             </div>
 
-            {/* Footer Aksi Cek / Coba Lagi / Lanjut */}
             <div className="flex items-center justify-between gap-3 shrink-0">
                 {!checked ? (
                     <button
@@ -269,7 +281,7 @@ export default function MultiQuestionBoard({
                         <div className="text-lg font-extrabold text-white">
                             Benar: {correctTotal}/{questions.length}
                             {attemptCount === 1 && correctTotal < questions.length
-                                ? ' — Coba lagi tanpa kurangi poin!'
+                                ? ' — Percobaan 2: benar +5 poin/soal!'
                                 : showAnswerKey && correctTotal < questions.length
                                     ? ' — Kunci ditandai hijau.'
                                     : ''}

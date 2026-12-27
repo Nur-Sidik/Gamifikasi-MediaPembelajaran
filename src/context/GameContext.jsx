@@ -8,7 +8,9 @@ const INITIAL_HP = 5
 
 const LEGACY_PHASE_MAP = {
     context: 'story',
-    explain: 'discover',
+    explore: 'materi',
+    discover: 'materi',
+    explain: 'materi',
     example: 'quiz',
 }
 
@@ -26,9 +28,11 @@ const DEFAULT_STATE = {
     unlockedLevels: [1],
     completedLevels: [],
     discoveredLevels: [],
+    scoredQuestions: {},
     badges: [],
     guesses: {},
     reflections: {},
+    materiProgress: {},
     timeMode: 'night-to-morning',
     heroGender: 'male',
     muted: false,
@@ -44,9 +48,9 @@ export function GameProvider({ children }) {
     const normalizedSavedCp =
         saved.checkpoint && typeof saved.checkpoint === 'object'
             ? {
-                  levelId: saved.checkpoint.levelId,
-                  phase: normalizePhase(saved.checkpoint.phase),
-              }
+                levelId: saved.checkpoint.levelId,
+                phase: normalizePhase(saved.checkpoint.phase),
+            }
             : DEFAULT_STATE.checkpoint
 
     const [screen, setScreen] = useState('cover')
@@ -89,6 +93,11 @@ export function GameProvider({ children }) {
             ? saved.discoveredLevels
             : DEFAULT_STATE.discoveredLevels
     )
+    const [scoredQuestions, setScoredQuestions] = useState(
+        saved.scoredQuestions && typeof saved.scoredQuestions === 'object'
+            ? saved.scoredQuestions
+            : DEFAULT_STATE.scoredQuestions
+    )
     const [badges, setBadges] = useState(
         Array.isArray(saved.badges) ? saved.badges : DEFAULT_STATE.badges
     )
@@ -102,6 +111,11 @@ export function GameProvider({ children }) {
             ? saved.reflections
             : DEFAULT_STATE.reflections
     )
+    const [materiProgress, setMateriProgress] = useState(
+        saved.materiProgress && typeof saved.materiProgress === 'object'
+            ? saved.materiProgress
+            : DEFAULT_STATE.materiProgress
+    )
     const [timeMode, setTimeMode] = useState(
         saved.timeMode ?? DEFAULT_STATE.timeMode
     )
@@ -113,7 +127,6 @@ export function GameProvider({ children }) {
     )
     const [checkpoint, setCheckpoint] = useState(normalizedSavedCp)
 
-    // Papan peringkat disimpan terpisah agar tidak ikut terhapus saat "Mulai Baru"
     const [leaderboard, setLeaderboard] = useState(
         Array.isArray(savedBoard) ? sortLeaderboard(savedBoard) : []
     )
@@ -127,9 +140,11 @@ export function GameProvider({ children }) {
             unlockedLevels,
             completedLevels,
             discoveredLevels,
+            scoredQuestions,
             badges,
             guesses,
             reflections,
+            materiProgress,
             timeMode,
             heroGender,
             muted,
@@ -144,9 +159,11 @@ export function GameProvider({ children }) {
         unlockedLevels,
         completedLevels,
         discoveredLevels,
+        scoredQuestions,
         badges,
         guesses,
         reflections,
+        materiProgress,
         timeMode,
         heroGender,
         muted,
@@ -181,6 +198,17 @@ export function GameProvider({ children }) {
         setReflections((prev) => ({ ...prev, [levelId]: text }))
     }
 
+    const saveMateriProgress = (levelId, updater) => {
+        setMateriProgress((prev) => {
+            const current = prev[levelId] && typeof prev[levelId] === 'object' ? prev[levelId] : {}
+            const nextVal = typeof updater === 'function' ? updater(current) : { ...current, ...updater }
+            return {
+                ...prev,
+                [levelId]: nextVal,
+            }
+        })
+    }
+
     const awardBadge = (badgeId) => {
         if (!badgeId) return false
         let added = false
@@ -194,6 +222,19 @@ export function GameProvider({ children }) {
 
     const markDiscovered = (levelId) => {
         setDiscoveredLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+    }
+
+    const recordQuestionTiers = (items = []) => {
+        if (!Array.isArray(items) || items.length === 0) return
+        setScoredQuestions((prev) => {
+            const next = { ...prev }
+            items.forEach(({ id, tier }) => {
+                if (id && (next[id] || 0) < tier) {
+                    next[id] = tier
+                }
+            })
+            return next
+        })
     }
 
     const saveCheckpoint = (levelId, phase = 'story') => {
@@ -243,7 +284,10 @@ export function GameProvider({ children }) {
 
     const completeLevel = (levelId) => {
         setLastMapLevelId(levelId)
-        setCompletedLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+        if (!completedLevels.includes(levelId)) {
+            setCompletedLevels((prev) => (prev.includes(levelId) ? prev : [...prev, levelId]))
+            setScore((s) => s + 15)
+        }
         setCheckpoint(null)
 
         const nextLevel = levelId + 1
@@ -295,7 +339,6 @@ export function GameProvider({ children }) {
 
     const toggleMute = () => setMuted((prev) => !prev)
 
-    // Mengosongkan progres dan lencana, TIDAK menghapus papan peringkat
     const clearProgressOnly = () => {
         removeData(STORAGE_KEY)
         setScore(DEFAULT_STATE.score)
@@ -304,9 +347,11 @@ export function GameProvider({ children }) {
         setUnlockedLevels(DEFAULT_STATE.unlockedLevels)
         setCompletedLevels(DEFAULT_STATE.completedLevels)
         setDiscoveredLevels(DEFAULT_STATE.discoveredLevels)
+        setScoredQuestions(DEFAULT_STATE.scoredQuestions)
         setBadges(DEFAULT_STATE.badges)
         setGuesses(DEFAULT_STATE.guesses)
         setReflections(DEFAULT_STATE.reflections)
+        setMateriProgress(DEFAULT_STATE.materiProgress)
         setCheckpoint(null)
         setPendingUnlock(null)
         setCurrentLevelId(null)
@@ -338,9 +383,11 @@ export function GameProvider({ children }) {
                 unlockedLevels,
                 completedLevels,
                 discoveredLevels,
+                scoredQuestions,
                 badges,
                 guesses,
                 reflections,
+                materiProgress,
                 leaderboard,
                 timeMode,
                 heroGender,
@@ -352,7 +399,9 @@ export function GameProvider({ children }) {
                 addEvalScore,
                 saveGuess,
                 saveReflection,
+                saveMateriProgress,
                 markDiscovered,
+                recordQuestionTiers,
                 awardBadge,
                 damageHp,
                 healHp,

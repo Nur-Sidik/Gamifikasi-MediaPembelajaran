@@ -5,7 +5,7 @@ import {
     MessageCircle,
     ChevronLeft,
     ChevronRight,
-    HelpCircle,
+    BookOpen,
     X,
     Award,
     Trophy,
@@ -17,10 +17,7 @@ import StageFrame from './components/layout/StageFrame'
 import MapCanvas from './game/MapCanvas'
 import ShapeViewer3D from './game/ShapeViewer3D'
 import MultiQuestionBoard from './components/quiz/MultiQuestionBoard'
-import CubeExplorePanel from './components/learn/CubeExplorePanel'
-import CubeDiscoverPanel from './components/learn/CubeDiscoverPanel'
-import RegionExplorePanel from './components/learn/RegionExplorePanel'
-import RegionDiscoverPanel from './components/learn/RegionDiscoverPanel'
+import MateriPanel from './components/learn/MateriPanel'
 import GuideScreen from './pages/GuideScreen'
 import ObjectivesScreen from './pages/ObjectivesScreen'
 import CreditsScreen from './pages/CreditsScreen'
@@ -35,7 +32,7 @@ import { createScoreCode } from './utils/scoreCode'
 import { LEVELS } from './data/levels'
 import { BADGES, getBadgeById } from './data/badges'
 import { LEVEL_STORIES } from './data/story'
-import { LEVEL_EXAMPLES, LEVEL_QUESTIONS } from './data/questions'
+import { LEVEL_QUESTIONS } from './data/questions'
 import {
     STANDARD_PHASES,
     BOSS_PHASES,
@@ -52,58 +49,6 @@ const ROLE_STYLES = {
     villager: { label: 'Warga', badge: 'bg-emerald-400 text-slate-950' },
     monster: { label: 'Penjaga', badge: 'bg-amber-500 text-slate-950' },
     boss: { label: 'Boss Akhir', badge: 'bg-rose-600 text-white' },
-}
-
-function ContextProblemBadge({ levelId, label }) {
-    return (
-        <div className="mb-8 flex flex-col items-center rounded-2xl bg-slate-950/65 border-2 border-amber-300/60 px-5 py-4 backdrop-blur-md shadow-2xl">
-            <svg viewBox="0 0 130 112" className="w-28 h-24">
-                {levelId === 1 && (
-                    <>
-                        <polygon points="28,36 86,36 110,16 52,16" fill="#7dd3fc" stroke="#fff" strokeWidth="2.5" />
-                        <rect x="28" y="36" width="58" height="58" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
-                        <polygon points="86,36 110,16 110,74 86,94" fill="#0284c7" stroke="#fff" strokeWidth="2.5" />
-                        <rect x="52" y="36" width="10" height="58" fill="#f43f5e" />
-                        <text x="57" y="109" textAnchor="middle" fill="#fde047" fontSize="14" fontWeight="800">10 cm</text>
-                    </>
-                )}
-                {levelId === 2 && (
-                    <>
-                        <polygon points="16,42 88,42 114,22 42,22" fill="#67e8f9" stroke="#fff" strokeWidth="2.5" />
-                        <rect x="16" y="42" width="72" height="48" fill="#10b981" stroke="#fff" strokeWidth="2.5" />
-                        <polygon points="88,42 114,22 114,70 88,90" fill="#059669" stroke="#fff" strokeWidth="2.5" />
-                        <text x="65" y="108" textAnchor="middle" fill="#fde047" fontSize="13" fontWeight="800">80×50×60</text>
-                    </>
-                )}
-                {levelId === 3 && (
-                    <>
-                        <polygon points="16,88 48,28 80,88" fill="#38bdf8" stroke="#fff" strokeWidth="2.5" />
-                        <polygon points="48,28 96,18 120,76 80,88" fill="#f59e0b" stroke="#fff" strokeWidth="2.5" />
-                        <text x="65" y="108" textAnchor="middle" fill="#fde047" fontSize="13" fontWeight="800">Tenda Δ</text>
-                    </>
-                )}
-                {levelId === 4 && (
-                    <>
-                        <line x1="65" y1="16" x2="22" y2="82" stroke="#fbbf24" strokeWidth="4" />
-                        <line x1="65" y1="16" x2="72" y2="92" stroke="#fbbf24" strokeWidth="4" />
-                        <line x1="65" y1="16" x2="112" y2="70" stroke="#fbbf24" strokeWidth="4" />
-                        <line x1="22" y1="82" x2="72" y2="92" stroke="#34d399" strokeWidth="4" />
-                        <line x1="72" y1="92" x2="112" y2="70" stroke="#34d399" strokeWidth="4" />
-                        <line x1="22" y1="82" x2="112" y2="70" stroke="#34d399" strokeWidth="3" strokeDasharray="5 4" />
-                        <text x="65" y="109" textAnchor="middle" fill="#fde047" fontSize="13" fontWeight="800">Lampion Δ</text>
-                    </>
-                )}
-                {levelId === 5 && (
-                    <>
-                        <polygon points="65,16 18,80 65,94" fill="#c4b5fd" stroke="#fff" strokeWidth="2.5" />
-                        <polygon points="65,16 65,94 114,78" fill="#7c3aed" stroke="#fff" strokeWidth="2.5" />
-                        <text x="65" y="110" textAnchor="middle" fill="#fde047" fontSize="13" fontWeight="800">Atap Limas</text>
-                    </>
-                )}
-            </svg>
-            <span className="text-lg font-extrabold text-amber-200 mt-1">{label}</span>
-        </div>
-    )
 }
 
 export default function App() {
@@ -123,6 +68,7 @@ export default function App() {
         badges,
         guesses,
         reflections,
+        materiProgress,
         leaderboard,
         timeMode,
         heroGender,
@@ -134,6 +80,7 @@ export default function App() {
         addEvalScore,
         saveGuess,
         saveReflection,
+        saveMateriProgress,
         markDiscovered,
         awardBadge,
         damageHp,
@@ -158,8 +105,7 @@ export default function App() {
     const [isTyping, setIsTyping] = useState(false)
     const [selectedChoice, setSelectedChoice] = useState(null)
 
-    const [showExampleModal, setShowExampleModal] = useState(false)
-    const [showExampleSteps, setShowExampleSteps] = useState(false)
+    const [showMateriModal, setShowMateriModal] = useState(false)
 
     const [cloudStage, setCloudStage] = useState('idle')
     const [cloudLabel, setCloudLabel] = useState('')
@@ -194,7 +140,6 @@ export default function App() {
     const activeLevel = LEVELS.find((lvl) => lvl.id === currentLevelId) || LEVELS[0]
     const activeStories = LEVEL_STORIES[activeLevel.id] || []
     const activeQuestions = LEVEL_QUESTIONS[activeLevel.id] || []
-    const activeExample = LEVEL_EXAMPLES[activeLevel.id] || null
     const activeMaterial = LEVEL_MATERIALS[activeLevel.id] || LEVEL_MATERIALS[1]
     const currentDialog = activeStories[dialogIndex] || activeStories[0]
 
@@ -202,16 +147,11 @@ export default function App() {
     const currentPhaseIdx = Math.max(0, phaseList.findIndex((p) => p.id === phase))
     const currentPhaseMeta = phaseList[currentPhaseIdx] || phaseList[0]
 
-    const showDiscussion = phase === 'discover' || phase === 'reflect'
-    const currentDiscussion = showDiscussion
-        ? activeMaterial.discussions?.[phase] || 'Diskusikan dengan temanmu!'
-        : ''
-
     const currentGuess = guesses[activeLevel.id] || ''
     const currentReflection = reflections[activeLevel.id] || ''
+    const currentMateriState = materiProgress[activeLevel.id] || {}
     const isLevelDiscovered = discoveredLevels.includes(activeLevel.id)
     const isLastStoryLine = dialogIndex >= activeStories.length - 1
-    const showGuessInStory = !activeLevel.isBoss && isLastStoryLine && Boolean(activeMaterial.guessPrompt)
 
     const hasProgress =
         score !== 0 ||
@@ -222,6 +162,7 @@ export default function App() {
         badges.length > 0 ||
         Object.keys(guesses).length > 0 ||
         Object.keys(reflections).length > 0 ||
+        Object.keys(materiProgress).length > 0 ||
         hp !== maxHp ||
         checkpoint !== null
 
@@ -241,7 +182,6 @@ export default function App() {
         badges.length
     )
 
-    // Preload peta, awan, dan background Cover (siang & malam)
     useEffect(() => {
         ;['java-map.webp', 'cloud1.webp', 'cloud2.webp', 'cover-day.webp', 'cover-night.webp'].forEach((file) => {
             const img = new Image()
@@ -254,8 +194,7 @@ export default function App() {
     }, [dialogIndex, currentLevelId, phase])
 
     useEffect(() => {
-        setShowExampleModal(false)
-        setShowExampleSteps(false)
+        setShowMateriModal(false)
     }, [currentLevelId, phase])
 
     const activeDialogText = selectedChoice
@@ -378,16 +317,8 @@ export default function App() {
     }
 
     const handleSkipStory = () => {
-        if (activeLevel.isBoss) {
-            goToPhase('quiz', true)
-            return
-        }
-        if (!isLastStoryLine) {
-            setDialogIndex(activeStories.length - 1)
-            playSound('click', muted)
-        } else if (currentGuess.trim()) {
-            goToPhase('explore', true)
-        }
+        const afterStory = activeLevel.isBoss ? 'quiz' : 'materi'
+        goToPhase(afterStory, true)
     }
 
     const handleNextDialog = () => {
@@ -405,10 +336,7 @@ export default function App() {
             setDialogIndex((prev) => prev + 1)
             playSound('click', muted)
         } else {
-            if (showGuessInStory && !currentGuess.trim()) {
-                return
-            }
-            const afterStory = activeLevel.isBoss ? 'quiz' : 'explore'
+            const afterStory = activeLevel.isBoss ? 'quiz' : 'materi'
             goToPhase(afterStory, true)
         }
     }
@@ -416,29 +344,33 @@ export default function App() {
     const handleRespawnCheckpoint = () => {
         const savedCp = respawnFromCheckpoint()
         if (savedCp) {
-            setPhase(savedCp.phase || (activeLevel.isBoss ? 'quiz' : 'explore'))
+            setPhase(savedCp.phase || (activeLevel.isBoss ? 'quiz' : 'materi'))
         }
     }
 
     const handleCheckQuiz = ({
-        correctCount,
         wrongCount,
-        isFirstAttempt,
+        earnedPoints,
+        newlyScoredIds,
         recoveredAfterRetry,
     }) => {
         if (recoveredAfterRetry) {
             triggerBadge('never_give_up')
         }
 
-        if (!isFirstAttempt) return
-
-        if (activeLevel.isBoss) {
-            addEvalScore(correctCount * 10)
-        } else {
-            addScore(correctCount * 10 - wrongCount * 5)
+        if (newlyScoredIds?.length) {
+            recordQuestionTiers(newlyScoredIds)
         }
 
-        if (correctCount > 0) healHp(correctCount * 0.05)
+        if (earnedPoints > 0) {
+            if (activeLevel.isBoss) {
+                addEvalScore(earnedPoints)
+            } else {
+                addScore(earnedPoints)
+            }
+            healHp(newlyScoredIds.length * 0.05)
+        }
+
         if (wrongCount > 0) damageHp(wrongCount * 0.5)
     }
 
@@ -456,12 +388,6 @@ export default function App() {
         : null
 
     const needsChoiceFirst = Boolean(currentDialog?.choices && !selectedChoice && !isTyping)
-    const needsGuessFirst = Boolean(showGuessInStory && !currentGuess.trim() && !isTyping)
-
-    const canGoNext = (() => {
-        if (phase === 'discover' && !activeLevel.isBoss) return isLevelDiscovered
-        return true
-    })()
 
     return (
         <StageFrame className={`bg-gradient-to-br ${bgTheme} text-white transition-all duration-700`}>
@@ -469,19 +395,15 @@ export default function App() {
                 {/* COVER */}
                 {screen === 'cover' && (
                     <div className="relative w-full h-full flex flex-col items-center justify-center text-center px-6 overflow-hidden rounded-2xl">
-                        {/* Background Cover sesuai mode waktu */}
                         <img
                             src={`${BASE}maps/${isNight ? 'cover-night.webp' : 'cover-day.webp'}`}
                             alt=""
                             draggable={false}
                             className="pointer-events-none absolute inset-0 w-full h-full object-cover select-none transition-opacity duration-700"
                         />
-
-                        {/* Overlay gelap tipis agar teks & tombol tetap kontras */}
                         <div
-                            className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${
-                                isNight ? 'bg-slate-950/35' : 'bg-slate-950/25'
-                            }`}
+                            className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${isNight ? 'bg-slate-950/35' : 'bg-slate-950/25'
+                                }`}
                         />
 
                         <button
@@ -494,7 +416,6 @@ export default function App() {
                             <span>{muted ? 'Senyap' : 'Suara'}</span>
                         </button>
 
-                        {/* Semua konten UI di atas background */}
                         <div className="relative z-10 flex flex-col items-center space-y-3.5">
                             <h1 className="text-5xl font-extrabold tracking-wide drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
                                 GEOVENTURE
@@ -503,7 +424,6 @@ export default function App() {
                                 Petualangan menyelamatkan Pulau Jawa dengan memahami Bangun Ruang Sisi Datar.
                             </p>
 
-                            {/* Nama Petualang + Pilih Avatar */}
                             <div className="flex items-center justify-center gap-5">
                                 {[
                                     { id: 'male', label: 'Petualang Pria' },
@@ -518,11 +438,10 @@ export default function App() {
                                                 setHeroGender(opt.id)
                                                 playSound('click', muted)
                                             }}
-                                            className={`min-h-[48px] flex flex-col items-center px-5 py-2.5 rounded-2xl border-2 backdrop-blur-sm transition-all active:scale-95 ${
-                                                active
-                                                    ? 'bg-slate-950/60 border-amber-400 shadow-lg scale-105'
-                                                    : 'bg-slate-950/40 border-white/25 opacity-85'
-                                            }`}
+                                            className={`min-h-[48px] flex flex-col items-center px-5 py-2.5 rounded-2xl border-2 backdrop-blur-sm transition-all active:scale-95 ${active
+                                                ? 'bg-slate-950/60 border-amber-400 shadow-lg scale-105'
+                                                : 'bg-slate-950/40 border-white/25 opacity-85'
+                                                }`}
                                         >
                                             <img
                                                 src={`${BASE}characters/${opt.id}_idle.webp`}
@@ -689,7 +608,7 @@ export default function App() {
                     </>
                 )}
 
-                {/* HALAMAN LEVEL */}
+                {/* HALAMAN LEVEL: story -> materi -> quiz -> reflect */}
                 {screen === 'level' && (
                     <>
                         <div className="flex items-center justify-between gap-3 bg-black/40 px-4 py-1.5 rounded-xl shrink-0">
@@ -705,7 +624,7 @@ export default function App() {
 
                             <div className="flex items-center gap-2.5 shrink-0">
                                 <span className="px-3.5 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/50 text-amber-200 font-extrabold text-lg whitespace-nowrap">
-                                    Langkah {currentPhaseIdx + 1} dari {phaseList.length}: {currentPhaseMeta.label}
+                                    Tahap {currentPhaseIdx + 1}/{phaseList.length}: {currentPhaseMeta.label}
                                 </span>
                                 <button
                                     onClick={toggleMute}
@@ -723,24 +642,22 @@ export default function App() {
                             </div>
                         </div>
 
-                        {/* LANGKAH 1: CERITA & DUGAAN */}
+                        {/* TAHAP 1: CERITA */}
                         {phase === 'story' && currentDialog && (
                             <div className="relative flex-1 min-h-0 rounded-2xl border border-white/20 overflow-hidden flex flex-col justify-end shadow-2xl">
                                 <img
                                     src={`${BASE}maps/java-map.webp`}
                                     alt=""
                                     draggable={false}
-                                    className={`pointer-events-none absolute inset-0 w-full h-full object-cover scale-105 select-none ${
-                                        isNight ? 'brightness-[0.5] saturate-[0.9]' : 'brightness-[0.8] saturate-105'
-                                    }`}
+                                    className={`pointer-events-none absolute inset-0 w-full h-full object-cover scale-105 select-none ${isNight ? 'brightness-[0.5] saturate-[0.9]' : 'brightness-[0.8] saturate-105'
+                                        }`}
                                 />
                                 <div
-                                    className={`pointer-events-none absolute inset-0 backdrop-blur-md ${
-                                        isNight ? 'bg-slate-950/50' : 'bg-sky-950/30'
-                                    }`}
+                                    className={`pointer-events-none absolute inset-0 backdrop-blur-md ${isNight ? 'bg-slate-950/50' : 'bg-sky-950/30'
+                                        }`}
                                 />
 
-                                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-[250px] z-10 flex items-end justify-center gap-6">
+                                <div className="pointer-events-none absolute inset-x-0 top-2 bottom-[230px] z-10 flex items-end justify-center">
                                     <DialogCharacter
                                         role={currentDialog.role}
                                         speaker={currentDialog.speaker}
@@ -753,14 +670,8 @@ export default function App() {
                                         }
                                         animated={currentDialog.role === 'fairy' || currentDialog.role === 'hero'}
                                         isTalking={isTyping}
-                                        className="h-[92%] max-h-[340px] w-auto animate-breathe drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)]"
+                                        className="h-[92%] max-h-[360px] w-auto animate-breathe drop-shadow-[0_18px_36px_rgba(0,0,0,0.65)]"
                                     />
-                                    {showGuessInStory && (
-                                        <ContextProblemBadge
-                                            levelId={activeLevel.id}
-                                            label={activeMaterial.guessPrompt.badge}
-                                        />
-                                    )}
                                 </div>
 
                                 <div className="relative z-20 w-full max-w-[1060px] mx-auto px-4 pb-4">
@@ -782,9 +693,8 @@ export default function App() {
                                         </div>
 
                                         <p
-                                            className={`text-xl text-white/95 leading-snug min-h-[2.8rem] ${
-                                                currentDialog.role === 'narrator' ? 'italic text-sky-100' : ''
-                                            }`}
+                                            className={`text-xl text-white/95 leading-snug min-h-[2.8rem] ${currentDialog.role === 'narrator' ? 'italic text-sky-100' : ''
+                                                }`}
                                         >
                                             {displayedText}
                                         </p>
@@ -807,38 +717,6 @@ export default function App() {
                                             </div>
                                         )}
 
-                                        {showGuessInStory && !isTyping && (
-                                            <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
-                                                {activeMaterial.guessPrompt.options.map((opt) => {
-                                                    const picked = currentGuess === opt
-                                                    return (
-                                                        <button
-                                                            key={opt}
-                                                            type="button"
-                                                            onClick={() => {
-                                                                saveGuess(activeLevel.id, opt)
-                                                                playSound('click', muted)
-                                                            }}
-                                                            className={`min-h-[48px] px-5 rounded-xl border-2 text-lg font-extrabold active:scale-95 ${
-                                                                picked
-                                                                    ? 'bg-amber-400 text-slate-950 border-white'
-                                                                    : 'bg-white/10 text-white border-white/25'
-                                                            }`}
-                                                        >
-                                                            {opt}
-                                                        </button>
-                                                    )
-                                                })}
-                                                <input
-                                                    type="text"
-                                                    value={currentGuess}
-                                                    onChange={(e) => saveGuess(activeLevel.id, e.target.value)}
-                                                    placeholder={activeMaterial.guessPrompt.placeholder}
-                                                    className="flex-1 min-w-[200px] min-h-[48px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-lg font-semibold focus:outline-none focus:border-amber-400"
-                                                />
-                                            </div>
-                                        )}
-
                                         <div className="flex items-center justify-end gap-2.5 pt-0.5">
                                             {!isLastStoryLine && (
                                                 <button
@@ -846,30 +724,27 @@ export default function App() {
                                                     onClick={handleSkipStory}
                                                     className="min-h-[48px] px-5 rounded-xl bg-white/15 text-lg font-bold active:scale-95"
                                                 >
-                                                    {activeLevel.isBoss ? 'Lewati' : 'Langsung ke Dugaan'}
+                                                    {activeLevel.isBoss ? 'Lewati' : 'Lewati ke Materi'}
                                                 </button>
                                             )}
                                             <button
                                                 type="button"
-                                                disabled={needsChoiceFirst || needsGuessFirst}
+                                                disabled={needsChoiceFirst}
                                                 onClick={handleNextDialog}
-                                                className={`min-h-[48px] px-6 rounded-xl text-lg font-extrabold active:scale-95 ${
-                                                    needsChoiceFirst || needsGuessFirst
-                                                        ? 'bg-white/15 text-white/40 cursor-not-allowed'
-                                                        : 'bg-amber-400 text-slate-950'
-                                                }`}
+                                                className={`min-h-[48px] px-6 rounded-xl text-lg font-extrabold active:scale-95 ${needsChoiceFirst
+                                                    ? 'bg-white/15 text-white/40 cursor-not-allowed'
+                                                    : 'bg-amber-400 text-slate-950'
+                                                    }`}
                                             >
                                                 {isTyping
                                                     ? 'Tampilkan Semua'
                                                     : needsChoiceFirst
                                                         ? 'Pilih Pendapat Dulu'
-                                                        : needsGuessFirst
-                                                            ? 'Pilih Dugaanmu Dulu'
-                                                            : !isLastStoryLine
-                                                                ? 'Lanjut'
-                                                                : activeLevel.isBoss
-                                                                    ? 'Mulai Evaluasi'
-                                                                    : 'Amati Model →'}
+                                                        : !isLastStoryLine
+                                                            ? 'Lanjut'
+                                                            : activeLevel.isBoss
+                                                                ? 'Mulai Evaluasi'
+                                                                : 'Masuk Materi →'}
                                             </button>
                                         </div>
                                     </div>
@@ -877,46 +752,28 @@ export default function App() {
                             </div>
                         )}
 
-                        {/* LANGKAH 2: AMATI MODEL */}
-                        {phase === 'explore' && (
-                            activeLevel.id === 1 ? (
-                                <CubeExplorePanel
-                                    material={activeMaterial}
-                                    color={activeLevel.color}
-                                    muted={muted}
-                                />
-                            ) : (
-                                <RegionExplorePanel
-                                    levelId={activeLevel.id}
-                                    color={activeLevel.color}
-                                    muted={muted}
-                                />
-                            )
+                        {/* TAHAP 2: MATERI 7 LANGKAH (WILAYAH 1-5) */}
+                        {phase === 'materi' && activeMaterial.materi && (
+                            <MateriPanel
+                                levelId={activeLevel.id}
+                                material={activeMaterial}
+                                color={activeLevel.color}
+                                currentGuess={currentGuess}
+                                onSaveGuess={(val) => saveGuess(activeLevel.id, val)}
+                                alreadyDiscovered={isLevelDiscovered}
+                                onDiscoverComplete={() => handleDiscoverComplete(activeLevel.id)}
+                                savedState={currentMateriState}
+                                onUpdateState={(patch) => saveMateriProgress(activeLevel.id, patch)}
+                                onStartQuiz={() => goToPhase('quiz')}
+                                onBackToStory={() => {
+                                    setDialogIndex(Math.max(0, activeStories.length - 1))
+                                    goToPhase('story')
+                                }}
+                                muted={muted}
+                            />
                         )}
 
-                        {/* LANGKAH 3: TEMUKAN RUMUS */}
-                        {phase === 'discover' && (
-                            activeLevel.id === 1 ? (
-                                <CubeDiscoverPanel
-                                    material={activeMaterial}
-                                    currentGuess={currentGuess}
-                                    alreadyDone={isLevelDiscovered}
-                                    muted={muted}
-                                    onAllComplete={() => handleDiscoverComplete(1)}
-                                />
-                            ) : (
-                                <RegionDiscoverPanel
-                                    levelId={activeLevel.id}
-                                    material={activeMaterial}
-                                    currentGuess={currentGuess}
-                                    alreadyDone={isLevelDiscovered}
-                                    muted={muted}
-                                    onAllComplete={() => handleDiscoverComplete(activeLevel.id)}
-                                />
-                            )
-                        )}
-
-                        {/* LANGKAH 4: TANTANGAN */}
+                        {/* TAHAP 3: TANTANGAN (+ TOMBOL "LIHAT MATERI") */}
                         {phase === 'quiz' && (
                             <div className="flex-1 min-h-0 flex flex-row gap-4">
                                 <div className="w-1/3 h-full shrink-0 flex flex-col gap-3">
@@ -929,18 +786,17 @@ export default function App() {
                                         </div>
                                     </div>
 
-                                    {!activeLevel.isBoss && activeExample && (
+                                    {!activeLevel.isBoss && (
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                setShowExampleModal(true)
-                                                setShowExampleSteps(false)
+                                                setShowMateriModal(true)
                                                 playSound('click', muted)
                                             }}
                                             className="min-h-[52px] px-4 rounded-xl bg-sky-400/20 border-2 border-sky-300/60 text-sky-100 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 shrink-0"
                                         >
-                                            <HelpCircle className="w-5 h-5" />
-                                            <span>Butuh Contoh?</span>
+                                            <BookOpen className="w-5 h-5" />
+                                            <span>Lihat Materi</span>
                                         </button>
                                     )}
                                 </div>
@@ -958,68 +814,54 @@ export default function App() {
                             </div>
                         )}
 
-                        {/* LANGKAH 5: REFLEKSI */}
+                        {/* TAHAP 4: REFLEKSI */}
                         {phase === 'reflect' && (
-                            <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-6 flex flex-col justify-between gap-4">
-                                <div className="space-y-4">
-                                    <h2 className="text-3xl font-extrabold text-emerald-300">
-                                        Ceritakan dengan Kalimatmu Sendiri
-                                    </h2>
-                                    <p className="text-xl text-white/95 leading-snug">
-                                        {activeMaterial.reflectPrompt}
-                                    </p>
-                                    <textarea
-                                        rows={6}
-                                        value={currentReflection}
-                                        onChange={(e) => saveReflection(activeLevel.id, e.target.value)}
-                                        placeholder="Tulis penjelasanmu di sini (tidak dinilai otomatis)..."
-                                        className="w-full rounded-2xl bg-white/10 border-2 border-white/25 p-4 text-xl text-white font-semibold focus:outline-none focus:border-emerald-400 resize-none"
-                                    />
+                            <>
+                                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-6 flex flex-col justify-between gap-4">
+                                    <div className="space-y-4">
+                                        <h2 className="text-3xl font-extrabold text-emerald-300">
+                                            Ceritakan dengan Kalimatmu Sendiri
+                                        </h2>
+                                        <p className="text-xl text-white/95 leading-snug">
+                                            {activeMaterial.reflectPrompt}
+                                        </p>
+                                        <textarea
+                                            rows={6}
+                                            value={currentReflection}
+                                            onChange={(e) => saveReflection(activeLevel.id, e.target.value)}
+                                            placeholder="Tulis penjelasanmu di sini (tidak dinilai otomatis)..."
+                                            className="w-full rounded-2xl bg-white/10 border-2 border-white/25 p-4 text-xl text-white font-semibold focus:outline-none focus:border-emerald-400 resize-none"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                        )}
 
-                        {/* FOOTER NAVIGASI */}
-                        {phase !== 'story' && phase !== 'quiz' && (
-                            <div className="flex items-center justify-between gap-4 bg-black/40 px-4 py-2 rounded-xl shrink-0">
-                                <button
-                                    type="button"
-                                    onClick={handlePrevPhase}
-                                    className="min-h-[48px] px-5 rounded-xl bg-white/20 text-white font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0"
-                                >
-                                    <ChevronLeft className="w-5 h-5" />
-                                    Kembali
-                                </button>
+                                <div className="flex items-center justify-between gap-4 bg-black/40 px-4 py-2 rounded-xl shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={handlePrevPhase}
+                                        className="min-h-[48px] px-5 rounded-xl bg-white/20 text-white font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0"
+                                    >
+                                        <ChevronLeft className="w-5 h-5" />
+                                        <span>Kembali</span>
+                                    </button>
 
-                                {showDiscussion ? (
                                     <span className="inline-flex items-center gap-2 text-lg font-semibold text-amber-200 truncate">
                                         <MessageCircle className="w-5 h-5 shrink-0" />
-                                        {currentDiscussion}
+                                        <span>{activeMaterial.discussions?.reflect || 'Diskusikan dengan temanmu!'}</span>
                                     </span>
-                                ) : (
-                                    <span />
-                                )}
 
-                                <button
-                                    type="button"
-                                    disabled={!canGoNext}
-                                    onClick={handleNextPhase}
-                                    className={`min-h-[48px] px-6 rounded-xl font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0 ${
-                                        canGoNext
-                                            ? 'bg-amber-400 text-slate-950'
-                                            : 'bg-white/15 text-white/40 cursor-not-allowed'
-                                    }`}
-                                >
-                                    <span>
-                                        {phase === 'reflect'
-                                            ? activeLevel.isBoss
-                                                ? 'Lihat Hasil Akhir'
-                                                : 'Selesaikan Wilayah'
-                                            : 'Lanjut'}
-                                    </span>
-                                    <ChevronRight className="w-5 h-5" />
-                                </button>
-                            </div>
+                                    <button
+                                        type="button"
+                                        onClick={handleNextPhase}
+                                        className="min-h-[48px] px-6 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0"
+                                    >
+                                        <span>
+                                            {activeLevel.isBoss ? 'Lihat Hasil Akhir' : 'Selesaikan Wilayah'}
+                                        </span>
+                                        <ChevronRight className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </>
                         )}
                     </>
                 )}
@@ -1054,7 +896,6 @@ export default function App() {
                             </div>
                         </div>
 
-                        {/* Kode Skor untuk Papan Peringkat Kelas */}
                         <div className="w-full max-w-2xl rounded-2xl bg-slate-950/75 border-2 border-amber-300/60 p-4 space-y-2">
                             <p className="text-lg font-extrabold text-amber-200">
                                 Kode Skor untuk Papan Peringkat Kelas:
@@ -1074,7 +915,6 @@ export default function App() {
                             </div>
                         </div>
 
-                        {/* Daftar Lencana yang Diperoleh */}
                         <div className="w-full max-w-3xl flex flex-wrap justify-center gap-2.5">
                             {BADGES.filter((b) => badges.includes(b.id)).map((b) => (
                                 <span
@@ -1157,68 +997,47 @@ export default function App() {
                 )}
             </div>
 
-            {/* MODAL OPSIONAL "BUTUH CONTOH?" */}
-            {showExampleModal && activeExample && (
-                <div className="absolute inset-0 z-40 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-6">
-                    <div className="w-full max-w-3xl rounded-2xl bg-slate-900 border-2 border-sky-300/50 p-6 space-y-4 shadow-2xl">
-                        <div className="flex items-center justify-between gap-3">
-                            <h3 className="text-2xl font-extrabold text-sky-300">
-                                Contoh Soal {activeMaterial.name}
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setShowExampleModal(false)}
-                                aria-label="Tutup contoh soal"
-                                className="min-h-[48px] min-w-[48px] rounded-xl bg-white/15 flex items-center justify-center active:scale-95"
-                            >
-                                <X className="w-6 h-6" />
-                            </button>
-                        </div>
+            {/* MODAL "LIHAT MATERI" SAAT TANTANGAN */}
+            {showMateriModal && (
+                <div className="absolute inset-0 z-40 bg-slate-950/85 backdrop-blur-sm p-4 flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between bg-slate-900 border border-white/20 px-4 py-2 rounded-xl shrink-0">
+                        <span className="text-xl font-extrabold text-sky-300">
+                            Materi {activeMaterial.name} (Tanpa Menghapus Jawaban Soal)
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => setShowMateriModal(false)}
+                            aria-label="Tutup materi"
+                            className="min-h-[48px] px-4 rounded-xl bg-white/20 text-white font-extrabold text-lg flex items-center gap-1.5 active:scale-95"
+                        >
+                            <X className="w-5 h-5" />
+                            <span>Tutup</span>
+                        </button>
+                    </div>
 
-                        <p className="text-xl text-white/95 leading-snug">{activeExample.story}</p>
-                        <p className="text-2xl font-extrabold text-amber-300">{activeExample.question}</p>
-
-                        {!showExampleSteps ? (
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setShowExampleSteps(true)
-                                    playSound('click', muted)
-                                }}
-                                className="w-full min-h-[52px] rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xl active:scale-95"
-                            >
-                                Lihat Langkah Pembahasan
-                            </button>
-                        ) : (
-                            <div className="space-y-2.5">
-                                {activeExample.steps.map((step, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="rounded-xl bg-white/10 px-4 py-2.5 text-lg font-semibold text-white"
-                                    >
-                                        {idx + 1}. {step}
-                                    </div>
-                                ))}
-                                <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-4 py-3 text-lg font-bold text-emerald-100">
-                                    Kesimpulan: {activeExample.conclusion}
-                                </div>
-                            </div>
+                    <div className="flex-1 min-h-0 flex flex-col">
+                        {activeMaterial.materi && (
+                            <MateriPanel
+                                levelId={activeLevel.id}
+                                material={activeMaterial}
+                                color={activeLevel.color}
+                                currentGuess={currentGuess}
+                                onSaveGuess={(val) => saveGuess(activeLevel.id, val)}
+                                alreadyDiscovered={isLevelDiscovered}
+                                onDiscoverComplete={() => handleDiscoverComplete(activeLevel.id)}
+                                savedState={currentMateriState}
+                                onUpdateState={(patch) => saveMateriProgress(activeLevel.id, patch)}
+                                onStartQuiz={() => setShowMateriModal(false)}
+                                onBackToStory={() => setShowMateriModal(false)}
+                                muted={muted}
+                                isModal
+                            />
                         )}
-
-                        <div className="flex justify-end">
-                            <button
-                                type="button"
-                                onClick={() => setShowExampleModal(false)}
-                                className="min-h-[48px] px-6 rounded-xl bg-white/20 text-white font-extrabold text-lg active:scale-95"
-                            >
-                                Tutup &amp; Kembali ke Soal
-                            </button>
-                        </div>
                     </div>
                 </div>
             )}
 
-            {/* Notifikasi Lencana Baru (2.8 detik dengan suara) */}
+            {/* Notifikasi Lencana Baru */}
             {badgeToast && (
                 <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl bg-slate-950/95 border-2 border-amber-400 text-white shadow-2xl flex items-center gap-3 animate-breathe">
                     <Award className="w-8 h-8 text-amber-300 shrink-0" />

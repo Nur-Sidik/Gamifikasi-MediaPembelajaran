@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, Box, Lock, Sparkles } from 'lucide-react'
+import {
+    CheckCircle2,
+    Box,
+    Lock,
+    Sparkles,
+    ChevronLeft,
+    ChevronRight,
+    RotateCcw,
+} from 'lucide-react'
 import { playSound } from '../../utils/sound'
 
 function LpStepVisual({ visual }) {
@@ -55,7 +63,6 @@ function LpStepVisual({ visual }) {
                     stroke="#ffffff"
                     strokeWidth="3"
                 />
-                {/* Tanda sama panjang di keempat rusuk */}
                 <line x1="110" y1="27" x2="110" y2="43" stroke="#fde047" strokeWidth="3.5" />
                 <line x1="110" y1="137" x2="110" y2="153" stroke="#fde047" strokeWidth="3.5" />
                 <line x1="47" y1="90" x2="63" y2="90" stroke="#fde047" strokeWidth="3.5" />
@@ -198,23 +205,31 @@ function ObjectMiniSvg({ icon }) {
     )
 }
 
+function formatGuessBadge(currentGuess, answerLabel) {
+    const trimmed = String(currentGuess || '').trim()
+    if (!trimmed) return `Kunci soal kado: ${answerLabel}`
+    // Hanya tampilkan "Aslinya ..." jika jawaban berupa angka (jawaban pertanyaan kuantitatif)
+    const isNumericGuess = /^\s*\d[\d.,]*(\s*(cm²|cm2|cm³|cm3|liter|rusuk|kali|pasang|segitiga|sisi))?\s*$/i.test(trimmed)
+    if (isNumericGuess && answerLabel) {
+        return `Dugaanmu: "${trimmed}" → Aslinya ${answerLabel}`
+    }
+    return `Jawaban Apersepsi: "${trimmed}"`
+}
+
 function CubeSummaryCard({ currentGuess, answerLabel }) {
     return (
         <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/75 border-2 border-emerald-400/50 p-4 flex flex-col justify-between gap-3">
-            {/* Baris atas: judul + perbandingan dugaan awal */}
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="inline-flex items-center gap-2 text-2xl font-extrabold text-emerald-300">
                     <Sparkles className="w-6 h-6" />
                     Kartu Rangkuman Kubus
                 </div>
-                <div className="px-4 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/60 text-lg font-extrabold text-amber-200">
-                    Dugaanmu: &ldquo;{currentGuess || '-'}&rdquo; → Aslinya {answerLabel}
+                <div className="px-4 py-1.5 rounded-xl bg-amber-400/20 border border-amber-300/60 text-lg font-extrabold text-amber-200 max-w-[540px] truncate">
+                    {formatGuessBadge(currentGuess, answerLabel)}
                 </div>
             </div>
 
-            {/* Isi kartu 2 kolom bergambar */}
             <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
-                {/* Kolom Kiri: Visual Kubus + Unsur + Rumus Bungkus vs Isi */}
                 <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 flex flex-col justify-between gap-2">
                     <div className="flex items-center gap-3">
                         <svg viewBox="0 0 150 125" className="w-36 h-28 shrink-0">
@@ -246,30 +261,25 @@ function CubeSummaryCard({ currentGuess, answerLabel }) {
                     </div>
                 </div>
 
-                {/* Kolom Kanan: Visual Hubungan Kubus & Balok */}
                 <div className="rounded-2xl bg-indigo-500/15 border border-indigo-300/40 p-3.5 flex flex-col justify-between items-center text-center">
                     <span className="px-3.5 py-1 rounded-full bg-indigo-400/25 text-indigo-100 text-lg font-extrabold">
                         Hubungan Kubus &amp; Balok
                     </span>
 
                     <svg viewBox="0 0 380 140" className="w-full max-w-[380px] h-auto">
-                        {/* KUBUS */}
                         <polygon points="30,48 86,48 110,28 54,28" fill="rgba(125,211,252,0.88)" stroke="#38bdf8" strokeWidth="3" />
                         <rect x="30" y="48" width="56" height="56" fill="rgba(56,189,248,0.72)" stroke="#38bdf8" strokeWidth="3" />
                         <polygon points="86,48 110,28 110,84 86,104" fill="rgba(2,132,199,0.8)" stroke="#38bdf8" strokeWidth="3" />
                         <text x="58" y="122" textAnchor="middle" fill="#7dd3fc" fontSize="15" fontWeight="800">s = s = s</text>
                         <text x="70" y="18" textAnchor="middle" fill="#ffffff" fontSize="16" fontWeight="800">KUBUS</text>
 
-                        {/* PANAH TRANSFORMASI */}
                         <line x1="132" y1="68" x2="188" y2="68" stroke="#fde047" strokeWidth="4" strokeDasharray="6 4" />
                         <polygon points="196,68 184,60 184,76" fill="#fde047" />
                         <text x="162" y="54" textAnchor="middle" fill="#fde047" fontSize="13" fontWeight="800">tarik rusuk</text>
 
-                        {/* BALOK */}
                         <polygon points="212,56 322,56 350,34 240,34" fill="rgba(110,231,183,0.85)" stroke="#ffffff" strokeWidth="2.5" />
                         <rect x="212" y="56" width="110" height="48" fill="rgba(16,185,129,0.75)" stroke="#ffffff" strokeWidth="2.5" />
                         <polygon points="322,56 350,34 350,82 322,104" fill="rgba(5,150,105,0.82)" stroke="#ffffff" strokeWidth="2.5" />
-                        {/* Highlight p, l, t beda warna */}
                         <line x1="212" y1="104" x2="322" y2="104" stroke="#fde047" strokeWidth="4" />
                         <line x1="322" y1="104" x2="350" y2="82" stroke="#34d399" strokeWidth="4" />
                         <line x1="350" y1="34" x2="350" y2="82" stroke="#f472b6" strokeWidth="4" />
@@ -288,10 +298,21 @@ function CubeSummaryCard({ currentGuess, answerLabel }) {
     )
 }
 
+function getCorrectLabel(step) {
+    if (step.type === 'number') {
+        return `${step.answer} ${step.unit || ''}`.trim()
+    }
+    return step.options?.[step.answerIndex] || ''
+}
+
 export default function CubeDiscoverPanel({
     material,
     currentGuess = '',
     alreadyDone = false,
+    savedState = {},
+    onUpdateState,
+    activeSection,
+    onChangeSection,
     muted = false,
     onAllComplete,
 }) {
@@ -299,20 +320,48 @@ export default function CubeDiscoverPanel({
     const volSteps = material.discover.volumeSteps
     const sortItems = material.discover.examplesSort
 
-    const [section, setSection] = useState(alreadyDone ? 3 : 0)
-    const [lpIndex, setLpIndex] = useState(alreadyDone ? lpSteps.length : 0)
-    const [volIndex, setVolIndex] = useState(alreadyDone ? volSteps.length : 0)
+    const [internalSection, setInternalSection] = useState(
+        typeof savedState.section === 'number' ? savedState.section : alreadyDone ? 3 : 0
+    )
+    const section = typeof activeSection === 'number' ? activeSection : internalSection
+
+    const setSection = (next) => {
+        setInternalSection(next)
+        onChangeSection?.(next)
+        onUpdateState?.({ section: next })
+    }
+
+    // Status selesai permanen (tidak hilang saat "Coba Lagi dari Awal")
+    const [lpDone, setLpDone] = useState(Boolean(savedState.lpDone || alreadyDone))
+    const [volDone, setVolDone] = useState(Boolean(savedState.volDone || alreadyDone))
+    const [sortDone, setSortDone] = useState(Boolean(savedState.sortDone || alreadyDone))
+
+    // Indeks & mode ulang per bagian
+    const [lpIndex, setLpIndex] = useState(
+        typeof savedState.lpIndex === 'number' ? Math.min(savedState.lpIndex, lpSteps.length - 1) : 0
+    )
+    const [lpRetrying, setLpRetrying] = useState(false)
+
+    const [volIndex, setVolIndex] = useState(
+        typeof savedState.volIndex === 'number' ? Math.min(savedState.volIndex, volSteps.length - 1) : 0
+    )
+    const [volRetrying, setVolRetrying] = useState(false)
+
+    const [lpAnswers, setLpAnswers] = useState(savedState.lpAnswers || {})
+    const [volAnswers, setVolAnswers] = useState(savedState.volAnswers || {})
+
     const [inputVal, setInputVal] = useState('')
     const [hintMsg, setHintMsg] = useState('')
-    const [layers, setLayers] = useState(1)
-    const [sortedMap, setSortedMap] = useState(() =>
-        alreadyDone ? Object.fromEntries(sortItems.map((i) => [i.id, true])) : {}
-    )
+    const [layers, setLayers] = useState(3)
+
+    const [sortedMap, setSortedMap] = useState(() => {
+        if (savedState.sortedMap && Object.keys(savedState.sortedMap).length > 0) {
+            return savedState.sortedMap
+        }
+        return alreadyDone ? Object.fromEntries(sortItems.map((i) => [i.id, true])) : {}
+    })
     const [sortFeedback, setSortFeedback] = useState('')
 
-    const lpDone = lpIndex >= lpSteps.length
-    const volDone = volIndex >= volSteps.length
-    const sortDone = sortItems.every((item) => sortedMap[item.id] === true)
     const allDone = lpDone && volDone && sortDone
 
     useEffect(() => {
@@ -321,28 +370,112 @@ export default function CubeDiscoverPanel({
         }
     }, [allDone, onAllComplete])
 
-    const checkNumberStep = (step, onPass) => {
+    const lpReviewMode = lpDone && !lpRetrying
+    const volReviewMode = volDone && !volRetrying
+
+    const currentLpStep = lpSteps[Math.min(lpIndex, lpSteps.length - 1)]
+    const currentVolStep = volSteps[Math.min(volIndex, volSteps.length - 1)]
+
+    const persistState = (patch) => {
+        onUpdateState?.({
+            section,
+            lpDone,
+            volDone,
+            sortDone,
+            lpIndex,
+            volIndex,
+            lpAnswers,
+            volAnswers,
+            sortedMap,
+            ...patch,
+        })
+    }
+
+    const handleCheckLpNumber = () => {
         const cleaned = inputVal.trim().replace(/[^0-9]/g, '')
-        if (cleaned === step.answer) {
+        if (cleaned === currentLpStep.answer) {
+            const nextAnswers = { ...lpAnswers, [currentLpStep.id]: cleaned }
+            setLpAnswers(nextAnswers)
             setHintMsg('')
             setInputVal('')
             playSound('correct', muted)
-            onPass()
+
+            if (lpIndex < lpSteps.length - 1) {
+                const nextIdx = lpIndex + 1
+                setLpIndex(nextIdx)
+                persistState({ lpAnswers: nextAnswers, lpIndex: nextIdx })
+            } else {
+                setLpDone(true)
+                setLpRetrying(false)
+                setLpIndex(0)
+                persistState({ lpAnswers: nextAnswers, lpDone: true, lpIndex: 0 })
+            }
         } else {
-            setHintMsg(step.hint)
+            setHintMsg(currentLpStep.hint)
             playSound('wrong', muted)
         }
     }
 
-    const checkChoiceStep = (step, idx, onPass) => {
-        if (idx === step.answerIndex) {
+    const handleCheckLpChoice = (idx) => {
+        if (idx === currentLpStep.answerIndex) {
+            const nextAnswers = { ...lpAnswers, [currentLpStep.id]: currentLpStep.options[idx] }
+            setLpAnswers(nextAnswers)
             setHintMsg('')
             playSound('correct', muted)
-            onPass()
+
+            if (lpIndex < lpSteps.length - 1) {
+                const nextIdx = lpIndex + 1
+                setLpIndex(nextIdx)
+                persistState({ lpAnswers: nextAnswers, lpIndex: nextIdx })
+            } else {
+                setLpDone(true)
+                setLpRetrying(false)
+                setLpIndex(0)
+                persistState({ lpAnswers: nextAnswers, lpDone: true, lpIndex: 0 })
+            }
         } else {
-            setHintMsg(step.hint)
+            setHintMsg(currentLpStep.hint)
             playSound('wrong', muted)
         }
+    }
+
+    const handleCheckVolChoice = (idx) => {
+        if (idx === currentVolStep.answerIndex) {
+            const nextAnswers = { ...volAnswers, [currentVolStep.id]: currentVolStep.options[idx] }
+            setVolAnswers(nextAnswers)
+            setHintMsg('')
+            playSound('correct', muted)
+
+            if (volIndex < volSteps.length - 1) {
+                const nextIdx = volIndex + 1
+                setVolIndex(nextIdx)
+                persistState({ volAnswers: nextAnswers, volIndex: nextIdx })
+            } else {
+                setVolDone(true)
+                setVolRetrying(false)
+                setVolIndex(0)
+                persistState({ volAnswers: nextAnswers, volDone: true, volIndex: 0 })
+            }
+        } else {
+            setHintMsg(currentVolStep.hint)
+            playSound('wrong', muted)
+        }
+    }
+
+    const handleRetryLp = () => {
+        setLpRetrying(true)
+        setLpIndex(0)
+        setInputVal('')
+        setHintMsg('')
+        playSound('click', muted)
+    }
+
+    const handleRetryVol = () => {
+        setVolRetrying(true)
+        setVolIndex(0)
+        setLayers(1)
+        setHintMsg('')
+        playSound('click', muted)
     }
 
     const handleSortPick = (item, pickedIsExample) => {
@@ -352,15 +485,25 @@ export default function CubeDiscoverPanel({
             setSortFeedback(`Benar! ${item.name}: ${item.reason}`)
             playSound('correct', muted)
 
-            // Jika semua 3 tugas tuntas, otomatis arahkan ke Kartu Rangkuman Bergambar
             const nextSortDone = sortItems.every((it) => nextMap[it.id] === true)
-            if (lpDone && volDone && nextSortDone) {
-                setTimeout(() => setSection(3), 550)
+            if (nextSortDone) {
+                setSortDone(true)
             }
+            persistState({
+                sortedMap: nextMap,
+                sortDone: sortDone || nextSortDone,
+            })
         } else {
             setSortFeedback(`Belum tepat. ${item.name}: ${item.reason}`)
             playSound('wrong', muted)
         }
+    }
+
+    const handleRetrySort = () => {
+        setSortedMap({})
+        setSortFeedback('Ulangi memilah keempat benda. Tanda selesai tetap tersimpan.')
+        playSound('click', muted)
+        persistState({ sortedMap: {} })
     }
 
     const tabs = [
@@ -372,7 +515,7 @@ export default function CubeDiscoverPanel({
 
     return (
         <div className="flex-1 min-h-0 flex flex-col gap-3">
-            {/* Bar Progres 4 Sub-Tugas (Rumus terkunci sampai 1-3 selesai) */}
+            {/* Bar Progres 4 Sub-Tugas */}
             <div className="grid grid-cols-4 gap-2.5 shrink-0">
                 {tabs.map((tab) => (
                     <button
@@ -405,94 +548,158 @@ export default function CubeDiscoverPanel({
                 ))}
             </div>
 
-            {/* SUB-TUGAS 1: LUAS PERMUKAAN BERGAMBAR */}
+            {/* SUB-TUGAS 1: LUAS PERMUKAAN (MODE JAWAB / MODE TINJAU) */}
             {section === 0 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-row items-center gap-6">
-                    {!lpDone ? (
-                        <>
-                            <div className="w-5/12 h-full rounded-2xl bg-black/30 border border-white/15 flex items-center justify-center p-4">
-                                <LpStepVisual visual={lpSteps[lpIndex].visual} />
-                            </div>
+                    <div className="w-5/12 h-full rounded-2xl bg-black/30 border border-white/15 flex items-center justify-center p-4">
+                        <LpStepVisual visual={currentLpStep.visual} />
+                    </div>
 
-                            <div className="w-7/12 flex flex-col justify-center gap-4">
+                    <div className="w-7/12 h-full flex flex-col justify-between gap-3">
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <span className="text-lg font-extrabold text-sky-300">
-                                    Langkah {lpIndex + 1} dari {lpSteps.length}
+                                    Pertanyaan {lpIndex + 1} dari {lpSteps.length}
                                 </span>
-                                <p className="text-2xl font-extrabold text-white leading-snug">
-                                    {lpSteps[lpIndex].question}
-                                </p>
-
-                                {lpSteps[lpIndex].type === 'number' ? (
-                                    <div className="flex items-center gap-3">
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={inputVal}
-                                            onChange={(e) => setInputVal(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter') {
-                                                    checkNumberStep(lpSteps[lpIndex], () => setLpIndex((p) => p + 1))
-                                                }
-                                            }}
-                                            placeholder="Angka..."
-                                            className="w-48 min-h-[52px] px-4 rounded-xl bg-white/10 border-2 border-white/30 text-white text-xl font-extrabold focus:outline-none focus:border-amber-400"
-                                        />
-                                        <span className="text-xl font-bold text-white/85">
-                                            {lpSteps[lpIndex].unit}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                checkNumberStep(lpSteps[lpIndex], () => setLpIndex((p) => p + 1))
-                                            }
-                                            className="min-h-[52px] px-6 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg active:scale-95"
-                                        >
-                                            Cek
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="grid grid-cols-3 gap-3">
-                                        {lpSteps[lpIndex].options.map((opt, idx) => (
-                                            <button
-                                                key={opt}
-                                                type="button"
-                                                onClick={() =>
-                                                    checkChoiceStep(lpSteps[lpIndex], idx, () => setLpIndex((p) => p + 1))
-                                                }
-                                                className="min-h-[54px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white font-extrabold text-lg active:scale-95"
-                                            >
-                                                {opt}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {hintMsg && (
-                                    <div className="rounded-xl bg-amber-500/20 border border-amber-400/50 px-4 py-3 text-lg text-amber-100 font-semibold">
-                                        Petunjuk: {hintMsg}
-                                    </div>
+                                {lpReviewMode && (
+                                    <span className="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-base font-extrabold">
+                                        Mode Tinjau
+                                    </span>
                                 )}
                             </div>
-                        </>
-                    ) : (
-                        <div className="w-full flex flex-col items-center justify-center text-center gap-4">
-                            <Sparkles className="w-12 h-12 text-emerald-300" />
-                            <h3 className="text-2xl font-extrabold text-emerald-300">
-                                Ketemu! Luas Permukaan Kubus = 6 × s²
-                            </h3>
-                            <button
-                                type="button"
-                                onClick={() => setSection(1)}
-                                className="min-h-[52px] px-7 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg active:scale-95"
-                            >
-                                Lanjut ke Volume →
-                            </button>
+
+                            <p className="text-2xl font-extrabold text-white leading-snug">
+                                {currentLpStep.question}
+                            </p>
+
+                            {lpReviewMode ? (
+                                <div className="space-y-3">
+                                    <div className="rounded-xl bg-emerald-500/20 border-2 border-emerald-400/60 px-4 py-3">
+                                        <div className="text-base font-bold text-emerald-200">Jawaban benar:</div>
+                                        <div className="text-2xl font-extrabold text-white">
+                                            {getCorrectLabel(currentLpStep)}
+                                        </div>
+                                        {lpAnswers[currentLpStep.id] && (
+                                            <div className="text-base font-semibold text-emerald-100/90 mt-1">
+                                                Jawabanmu sebelumnya: {lpAnswers[currentLpStep.id]}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="rounded-xl bg-white/10 border border-white/20 px-4 py-3 text-lg font-semibold text-white/95">
+                                        <span className="font-extrabold text-amber-300">Pembahasan: </span>
+                                        {currentLpStep.hint}
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    {currentLpStep.type === 'number' ? (
+                                        <div className="flex items-center gap-3 flex-wrap">
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={inputVal}
+                                                onChange={(e) => setInputVal(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') handleCheckLpNumber()
+                                                }}
+                                                placeholder="Angka..."
+                                                className="w-48 min-h-[52px] px-4 rounded-xl bg-white/10 border-2 border-white/30 text-white text-xl font-extrabold focus:outline-none focus:border-amber-400"
+                                            />
+                                            <span className="text-xl font-bold text-white/85">
+                                                {currentLpStep.unit}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={handleCheckLpNumber}
+                                                className="min-h-[52px] px-6 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg active:scale-95"
+                                            >
+                                                Cek
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-3 gap-3">
+                                            {currentLpStep.options.map((opt, idx) => (
+                                                <button
+                                                    key={opt}
+                                                    type="button"
+                                                    onClick={() => handleCheckLpChoice(idx)}
+                                                    className="min-h-[54px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white font-extrabold text-lg active:scale-95"
+                                                >
+                                                    {opt}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    {hintMsg && (
+                                        <div className="rounded-xl bg-amber-500/20 border border-amber-400/50 px-4 py-3 text-lg text-amber-100 font-semibold">
+                                            Petunjuk: {hintMsg}
+                                        </div>
+                                    )}
+                                </>
+                            )}
                         </div>
-                    )}
+
+                        {lpReviewMode && (
+                            <div className="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-white/15">
+                                <button
+                                    type="button"
+                                    disabled={lpIndex === 0}
+                                    onClick={() => {
+                                        setLpIndex((p) => Math.max(0, p - 1))
+                                        playSound('click', muted)
+                                    }}
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
+                                        lpIndex === 0
+                                            ? 'bg-white/5 text-white/35 cursor-not-allowed'
+                                            : 'bg-white/15 text-white'
+                                    }`}
+                                >
+                                    <ChevronLeft className="w-5 h-5" />
+                                    <span>Sebelumnya</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleRetryLp}
+                                    className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 active:scale-95"
+                                >
+                                    <RotateCcw className="w-5 h-5" />
+                                    <span>Coba Lagi dari Awal</span>
+                                </button>
+
+                                {lpIndex < lpSteps.length - 1 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setLpIndex((p) => Math.min(lpSteps.length - 1, p + 1))
+                                            playSound('click', muted)
+                                        }}
+                                        className="min-h-[48px] px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
+                                    >
+                                        <span>Berikutnya</span>
+                                        <ChevronRight className="w-5 h-5" />
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSection(1)
+                                            playSound('click', muted)
+                                        }}
+                                        className="min-h-[48px] px-4 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
+                                    >
+                                        <span>Lanjut ke Volume</span>
+                                        <ChevronRight className="w-5 h-5" />
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
                 </div>
             )}
 
-            {/* SUB-TUGAS 2: VOLUME (TUMPUKAN KUBUS SATUAN) */}
+            {/* SUB-TUGAS 2: VOLUME (MODE JAWAB / MODE TINJAU) */}
             {section === 1 && (
                 <div className="flex-1 min-h-0 flex flex-row gap-4">
                     <div className="w-5/12 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col items-center justify-between">
@@ -524,48 +731,117 @@ export default function CubeDiscoverPanel({
                         </div>
                     </div>
 
-                    <div className="w-7/12 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-center gap-4">
-                        {!volDone ? (
-                            <>
+                    <div className="w-7/12 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-3">
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
                                 <span className="text-lg font-extrabold text-sky-300">
-                                    Langkah {volIndex + 1} dari {volSteps.length}
+                                    Pertanyaan {volIndex + 1} dari {volSteps.length}
                                 </span>
-                                <p className="text-2xl font-extrabold text-white leading-snug">
-                                    {volSteps[volIndex].question}
-                                </p>
-                                <div className="grid grid-cols-3 gap-3">
-                                    {volSteps[volIndex].options.map((opt, idx) => (
-                                        <button
-                                            key={opt}
-                                            type="button"
-                                            onClick={() =>
-                                                checkChoiceStep(volSteps[volIndex], idx, () => setVolIndex((p) => p + 1))
-                                            }
-                                            className="min-h-[56px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white font-extrabold text-xl active:scale-95"
-                                        >
-                                            {opt}
-                                        </button>
-                                    ))}
-                                </div>
-                                {hintMsg && (
-                                    <div className="rounded-xl bg-amber-500/20 border border-amber-400/50 px-4 py-3 text-lg text-amber-100 font-semibold">
-                                        Petunjuk: {hintMsg}
-                                    </div>
+                                {volReviewMode && (
+                                    <span className="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-base font-extrabold">
+                                        Mode Tinjau
+                                    </span>
                                 )}
-                            </>
-                        ) : (
-                            <div className="flex flex-col items-center justify-center text-center gap-4">
-                                <Sparkles className="w-12 h-12 text-emerald-300" />
-                                <h3 className="text-2xl font-extrabold text-emerald-300">
-                                    Ketemu! Volume Kubus = s × s × s = s³
-                                </h3>
+                            </div>
+
+                            <p className="text-2xl font-extrabold text-white leading-snug">
+                                {currentVolStep.question}
+                            </p>
+
+                            {volReviewMode ? (
+                                <div className="space-y-3">
+                                    <div className="rounded-xl bg-emerald-500/20 border-2 border-emerald-400/60 px-4 py-3">
+                                        <div className="text-base font-bold text-emerald-200">Jawaban benar:</div>
+                                        <div className="text-2xl font-extrabold text-white">
+                                            {getCorrectLabel(currentVolStep)}
+                                        </div>
+                                        {volAnswers[currentVolStep.id] && (
+                                            <div className="text-base font-semibold text-emerald-100/90 mt-1">
+                                                Jawabanmu sebelumnya: {volAnswers[currentVolStep.id]}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="rounded-xl bg-white/10 border border-white/20 px-4 py-3 text-lg font-semibold text-white/95">
+                                        <span className="font-extrabold text-amber-300">Pembahasan: </span>
+                                        {currentVolStep.hint}
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-3 gap-3">
+                                        {currentVolStep.options.map((opt, idx) => (
+                                            <button
+                                                key={opt}
+                                                type="button"
+                                                onClick={() => handleCheckVolChoice(idx)}
+                                                className="min-h-[56px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white font-extrabold text-xl active:scale-95"
+                                            >
+                                                {opt}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    {hintMsg && (
+                                        <div className="rounded-xl bg-amber-500/20 border border-amber-400/50 px-4 py-3 text-lg text-amber-100 font-semibold">
+                                            Petunjuk: {hintMsg}
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+
+                        {volReviewMode && (
+                            <div className="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-white/15">
                                 <button
                                     type="button"
-                                    onClick={() => setSection(2)}
-                                    className="min-h-[52px] px-7 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg active:scale-95"
+                                    disabled={volIndex === 0}
+                                    onClick={() => {
+                                        setVolIndex((p) => Math.max(0, p - 1))
+                                        playSound('click', muted)
+                                    }}
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
+                                        volIndex === 0
+                                            ? 'bg-white/5 text-white/35 cursor-not-allowed'
+                                            : 'bg-white/15 text-white'
+                                    }`}
                                 >
-                                    Lanjut ke Pilah Contoh →
+                                    <ChevronLeft className="w-5 h-5" />
+                                    <span>Sebelumnya</span>
                                 </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleRetryVol}
+                                    className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 active:scale-95"
+                                >
+                                    <RotateCcw className="w-5 h-5" />
+                                    <span>Coba Lagi dari Awal</span>
+                                </button>
+
+                                {volIndex < volSteps.length - 1 ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setVolIndex((p) => Math.min(volSteps.length - 1, p + 1))
+                                            playSound('click', muted)
+                                        }}
+                                        className="min-h-[48px] px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
+                                    >
+                                        <span>Berikutnya</span>
+                                        <ChevronRight className="w-5 h-5" />
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSection(2)
+                                            playSound('click', muted)
+                                        }}
+                                        className="min-h-[48px] px-4 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
+                                    >
+                                        <span>Lanjut ke Pilah Contoh</span>
+                                        <ChevronRight className="w-5 h-5" />
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>
@@ -575,9 +851,21 @@ export default function CubeDiscoverPanel({
             {/* SUB-TUGAS 3: PILAH CONTOH BERGAMBAR */}
             {section === 2 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                    <p className="text-xl font-extrabold text-white">
-                        Kelompokkan benda berikut: kubus atau bukan kubus?
-                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-xl font-extrabold text-white">
+                            Kelompokkan benda berikut: kubus atau bukan kubus?
+                        </p>
+                        {Object.keys(sortedMap).length > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleRetrySort}
+                                className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 shrink-0 active:scale-95"
+                            >
+                                <RotateCcw className="w-5 h-5" />
+                                <span>Coba Lagi dari Awal</span>
+                            </button>
+                        )}
+                    </div>
 
                     <div className="grid grid-cols-2 gap-3">
                         {sortItems.map((item) => {
