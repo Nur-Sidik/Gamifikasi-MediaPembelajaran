@@ -123,9 +123,8 @@ function VolumeSimulation({ levelId, layers, setLayers, pours, setPours, muted }
                             key={n}
                             type="button"
                             onClick={() => { setLayers(n); playSound('click', muted) }}
-                            className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${
-                                layers === n ? 'bg-emerald-400 text-slate-950 border-white' : 'bg-white/10 text-white border-white/20'
-                            }`}
+                            className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${layers === n ? 'bg-emerald-400 text-slate-950 border-white' : 'bg-white/10 text-white border-white/20'
+                                }`}
                         >
                             {n} Lapis
                         </button>
@@ -158,9 +157,8 @@ function VolumeSimulation({ levelId, layers, setLayers, pours, setPours, muted }
                             key={n}
                             type="button"
                             onClick={() => { setLayers(n); playSound('click', muted) }}
-                            className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${
-                                layers === n ? 'bg-amber-400 text-slate-950 border-white' : 'bg-white/10 text-white border-white/20'
-                            }`}
+                            className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${layers === n ? 'bg-amber-400 text-slate-950 border-white' : 'bg-white/10 text-white border-white/20'
+                                }`}
                         >
                             t = {n}
                         </button>
@@ -232,53 +230,46 @@ function VolumeSimulation({ levelId, layers, setLayers, pours, setPours, muted }
     )
 }
 
-function MiniObjIcon({ icon }) {
-    if (icon === 'akuarium' || icon === 'sepatu') {
+function SituationSvg({ icon }) {
+    if (icon === 'wrap') {
         return (
-            <svg viewBox="0 0 100 80" className="w-20 h-16 shrink-0">
-                <polygon points="12,30 68,30 88,16 32,16" fill={icon === 'akuarium' ? '#67e8f9' : '#fdba74'} stroke="#0f172a" strokeWidth="2.2" />
-                <rect x="12" y="30" width="56" height="32" fill={icon === 'akuarium' ? '#22d3ee' : '#fb923c'} stroke="#0f172a" strokeWidth="2.2" />
-                <polygon points="68,30 88,16 88,48 68,62" fill={icon === 'akuarium' ? '#0891b2' : '#ea580c'} stroke="#0f172a" strokeWidth="2.2" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="18,30 62,30 78,16 34,16" fill="#7dd3fc" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="18" y="30" width="44" height="38" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="62,30 78,16 78,54 62,68" fill="#0284c7" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="36" y="30" width="8" height="38" fill="#f43f5e" />
+                <circle cx="44" cy="20" r="5" fill="#fde047" stroke="#0f172a" strokeWidth="1.5" />
             </svg>
         )
     }
-    if (icon === 'lemari') {
+    if (icon === 'water') {
         return (
-            <svg viewBox="0 0 90 84" className="w-20 h-16 shrink-0">
-                <rect x="22" y="12" width="38" height="62" fill="#d97706" stroke="#0f172a" strokeWidth="2.2" />
-                <polygon points="60,12 74,4 74,66 60,74" fill="#92400e" stroke="#0f172a" strokeWidth="2.2" />
-                <line x1="41" y1="12" x2="41" y2="74" stroke="#0f172a" strokeWidth="2" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="18,28 66,28 80,16 32,16" fill="rgba(186,230,253,0.5)" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="18" y="38" width="48" height="32" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.2" />
+                <rect x="18" y="28" width="48" height="42" fill="none" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="66,28 80,16 80,58 66,70" fill="rgba(2,132,199,0.75)" stroke="#0f172a" strokeWidth="2.4" />
+                <line x1="20" y1="40" x2="64" y2="40" stroke="#e0f2fe" strokeWidth="3" strokeDasharray="6 3" />
             </svg>
         )
     }
-    if (icon === 'tenda' || icon === 'pelana' || icon === 'kemasan3') {
+    if (icon === 'paint') {
         return (
-            <svg viewBox="0 0 100 80" className="w-20 h-16 shrink-0">
-                <polygon points="14,62 42,20 70,62" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.2" />
-                <polygon points="42,20 74,14 94,54 70,62" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.2" />
-            </svg>
-        )
-    }
-    if (icon === 'bola') {
-        return (
-            <svg viewBox="0 0 84 84" className="w-20 h-16 shrink-0">
-                <circle cx="42" cy="42" r="28" fill="#fb7185" stroke="#0f172a" strokeWidth="2.5" />
-                <ellipse cx="42" cy="42" rx="28" ry="10" fill="none" stroke="#fff" strokeWidth="2" />
-            </svg>
-        )
-    }
-    if (icon === 'kerucut') {
-        return (
-            <svg viewBox="0 0 88 84" className="w-20 h-16 shrink-0">
-                <polygon points="44,10 18,64 70,64" fill="#fb923c" stroke="#0f172a" strokeWidth="2.2" />
-                <ellipse cx="44" cy="64" rx="26" ry="8" fill="#ea580c" stroke="#0f172a" strokeWidth="2.2" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="20,30 58,30 74,18 36,18" fill="#fcd34d" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="20" y="30" width="38" height="38" fill="#fbbf24" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="58,30 74,18 74,56 58,68" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="64" y="30" width="22" height="10" rx="3" fill="#38bdf8" stroke="#0f172a" strokeWidth="2" />
+                <line x1="75" y1="40" x2="75" y2="62" stroke="#92400e" strokeWidth="4" strokeLinecap="round" />
             </svg>
         )
     }
     return (
-        <svg viewBox="0 0 96 84" className="w-20 h-16 shrink-0">
-            <polygon points="48,10 16,64 52,74" fill="#c084fc" stroke="#0f172a" strokeWidth="2.2" />
-            <polygon points="48,10 52,74 82,58" fill="#9333ea" stroke="#0f172a" strokeWidth="2.2" />
+        <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+            <rect x="18" y="20" width="54" height="50" rx="6" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" strokeWidth="2.5" />
+            {[[24, 52], [38, 52], [52, 52], [31, 38], [45, 38], [38, 25]].map(([x, y], i) => (
+                <rect key={i} x={x} y={y} width="13" height="13" rx="2" fill="#fde047" stroke="#0f172a" strokeWidth="1.6" />
+            ))}
         </svg>
     )
 }
@@ -408,7 +399,7 @@ export default function RegionDiscoverPanel({
 }) {
     const lpSteps = material.discover.lpSteps
     const volSteps = material.discover.volumeSteps
-    const sortItems = material.discover.examplesSort
+    const situationItems = material.discover.situationQuiz || []
 
     const [internalSection, setInternalSection] = useState(
         typeof savedState.section === 'number' ? savedState.section : alreadyDone ? 3 : 0
@@ -449,7 +440,7 @@ export default function RegionDiscoverPanel({
         }
         const init = {}
         if (alreadyDone) {
-            sortItems.forEach((it) => { init[it.id] = true })
+            situationItems.forEach((it) => { init[it.id] = true })
         }
         return init
     })
@@ -473,7 +464,7 @@ export default function RegionDiscoverPanel({
         const nextMap = savedState.sortedMap && Object.keys(savedState.sortedMap).length > 0
             ? savedState.sortedMap
             : alreadyDone
-                ? Object.fromEntries(sortItems.map((it) => [it.id, true]))
+                ? Object.fromEntries(situationItems.map((it) => [it.id, true]))
                 : {}
         setSortedMap(nextMap)
         setSortFeedback('')
@@ -602,13 +593,13 @@ export default function RegionDiscoverPanel({
         playSound('click', muted)
     }
 
-    const handleSortPick = (item, pickedIsExample) => {
-        if (pickedIsExample === item.isExample) {
+    const handleSituationPick = (item, picked) => {
+        if (picked === item.answer) {
             const nextMap = { ...sortedMap, [item.id]: true }
             setSortedMap(nextMap)
-            setSortFeedback(`Benar! ${item.name}: ${item.reason}`)
+            setSortFeedback(item.correctText)
             playSound('correct', muted)
-            const nextSortDone = sortItems.every((it) => nextMap[it.id] === true)
+            const nextSortDone = situationItems.every((it) => nextMap[it.id] === true)
             if (nextSortDone) {
                 setSortDone(true)
             }
@@ -617,14 +608,14 @@ export default function RegionDiscoverPanel({
                 sortDone: sortDone || nextSortDone,
             })
         } else {
-            setSortFeedback(`Belum tepat. ${item.name}: ${item.reason}`)
+            setSortFeedback(item.wrongText)
             playSound('wrong', muted)
         }
     }
 
-    const handleRetrySort = () => {
+    const handleRetrySituations = () => {
         setSortedMap({})
-        setSortFeedback('Ulangi memilah keempat benda. Tanda selesai tetap tersimpan.')
+        setSortFeedback('Yuk coba tebak ulang keempat situasi di atas!')
         playSound('click', muted)
         persistState({ sortedMap: {} })
     }
@@ -632,7 +623,7 @@ export default function RegionDiscoverPanel({
     const tabs = [
         { id: 0, label: material.discover.tab1Label, done: lpDone, locked: false },
         { id: 1, label: material.discover.tab2Label, done: volDone, locked: false },
-        { id: 2, label: '3. Pilah Contoh', done: sortDone, locked: false },
+        { id: 2, label: '3. Tebak Situasi', done: sortDone, locked: false },
         { id: 3, label: '4. Kartu Rangkuman', done: allDone, locked: !allDone },
     ]
 
@@ -650,15 +641,14 @@ export default function RegionDiscoverPanel({
                             setInputVal('')
                             playSound('click', muted)
                         }}
-                        className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 ${
-                            section === tab.id
-                                ? 'bg-amber-400 text-slate-950 border-white'
-                                : tab.locked
-                                    ? 'bg-white/5 text-white/40 border-white/10 cursor-not-allowed'
-                                    : tab.done
-                                        ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
-                                        : 'bg-slate-950/60 text-white/85 border-white/20'
-                        }`}
+                        className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 ${section === tab.id
+                            ? 'bg-amber-400 text-slate-950 border-white'
+                            : tab.locked
+                                ? 'bg-white/5 text-white/40 border-white/10 cursor-not-allowed'
+                                : tab.done
+                                    ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
+                                    : 'bg-slate-950/60 text-white/85 border-white/20'
+                            }`}
                     >
                         {tab.locked ? <Lock className="w-5 h-5 shrink-0" /> : tab.done ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : null}
                         <span>{tab.label}</span>
@@ -666,7 +656,7 @@ export default function RegionDiscoverPanel({
                 ))}
             </div>
 
-            {/* SUB-TUGAS 1: LUAS / RANGKA (MODE JAWAB / MODE TINJAU) */}
+            {/* SUB-TUGAS 1: LUAS / RANGKA */}
             {section === 0 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-row items-center gap-6">
                     <div className="w-5/12 h-full rounded-2xl bg-black/30 border border-white/15 flex items-center justify-center p-4">
@@ -760,9 +750,8 @@ export default function RegionDiscoverPanel({
                                     type="button"
                                     disabled={lpIndex === 0}
                                     onClick={() => { setLpIndex((p) => Math.max(0, p - 1)); playSound('click', muted) }}
-                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
-                                        lpIndex === 0 ? 'bg-white/5 text-white/35 cursor-not-allowed' : 'bg-white/15 text-white'
-                                    }`}
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${lpIndex === 0 ? 'bg-white/5 text-white/35 cursor-not-allowed' : 'bg-white/15 text-white'
+                                        }`}
                                 >
                                     <ChevronLeft className="w-5 h-5" />
                                     <span>Sebelumnya</span>
@@ -802,7 +791,7 @@ export default function RegionDiscoverPanel({
                 </div>
             )}
 
-            {/* SUB-TUGAS 2: VOLUME + SIMULASI (MODE JAWAB / MODE TINJAU) */}
+            {/* SUB-TUGAS 2: VOLUME + SIMULASI */}
             {section === 1 && (
                 <div className="flex-1 min-h-0 flex flex-row gap-4">
                     <VolumeSimulation
@@ -901,9 +890,8 @@ export default function RegionDiscoverPanel({
                                     type="button"
                                     disabled={volIndex === 0}
                                     onClick={() => { setVolIndex((p) => Math.max(0, p - 1)); playSound('click', muted) }}
-                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
-                                        volIndex === 0 ? 'bg-white/5 text-white/35 cursor-not-allowed' : 'bg-white/15 text-white'
-                                    }`}
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${volIndex === 0 ? 'bg-white/5 text-white/35 cursor-not-allowed' : 'bg-white/15 text-white'
+                                        }`}
                                 >
                                     <ChevronLeft className="w-5 h-5" />
                                     <span>Sebelumnya</span>
@@ -933,7 +921,7 @@ export default function RegionDiscoverPanel({
                                         onClick={() => { setSection(2); playSound('click', muted) }}
                                         className="min-h-[48px] px-4 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
                                     >
-                                        <span>Lanjut ke Pilah Contoh</span>
+                                        <span>Lanjut ke Tebak Situasi</span>
                                         <ChevronRight className="w-5 h-5" />
                                     </button>
                                 )}
@@ -943,60 +931,64 @@ export default function RegionDiscoverPanel({
                 </div>
             )}
 
-            {/* SUB-TUGAS 3: PILAH CONTOH & BUKAN CONTOH */}
+            {/* SUB-TUGAS 3: TEBAK SITUASI (LUAS PERMUKAAN ATAU VOLUME?) */}
             {section === 2 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-xl font-extrabold text-white">
-                            Kelompokkan benda berikut: termasuk {material.name.toLowerCase()} atau bukan?
-                        </p>
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="px-3 py-1 rounded-full bg-purple-600/85 border border-purple-300/40 text-sm font-extrabold text-purple-50">
+                                PK: Memecahkan Masalah
+                            </span>
+                            <p className="text-xl font-extrabold text-white">
+                                Ayo amati! Kira-kira yang dicari luas permukaan atau volume?
+                            </p>
+                        </div>
                         {Object.keys(sortedMap).length > 0 && (
                             <button
                                 type="button"
-                                onClick={handleRetrySort}
-                                className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 shrink-0 active:scale-95"
+                                onClick={handleRetrySituations}
+                                className="min-h-[44px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-base flex items-center gap-1.5 shrink-0 active:scale-95"
                             >
-                                <RotateCcw className="w-5 h-5" />
-                                <span>Coba Lagi dari Awal</span>
+                                <RotateCcw className="w-4 h-4" />
+                                <span>Tebak Ulang</span>
                             </button>
                         )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                        {sortItems.map((item) => {
+                        {situationItems.map((item) => {
                             const done = sortedMap[item.id] === true
                             return (
                                 <div
                                     key={item.id}
-                                    className={`rounded-xl border-2 p-3 flex items-center justify-between gap-3 ${
-                                        done ? 'bg-emerald-500/20 border-emerald-400/70' : 'bg-white/10 border-white/20'
-                                    }`}
+                                    className={`rounded-xl border-2 p-3 flex items-center justify-between gap-3 ${done ? 'bg-emerald-500/20 border-emerald-400/70' : 'bg-white/10 border-white/20'
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <MiniObjIcon icon={item.icon} />
-                                        <span className="text-xl font-extrabold text-white truncate">{item.name}</span>
+                                        <SituationSvg icon={item.icon} />
+                                        <span className="text-lg font-extrabold text-white leading-snug">{item.title}</span>
                                     </div>
 
                                     {done ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-400/25 text-emerald-200 text-lg font-extrabold shrink-0">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-400/25 text-emerald-200 text-base font-extrabold shrink-0">
                                             <CheckCircle2 className="w-5 h-5" />
-                                            {item.isExample ? 'Contoh' : 'Bukan'}
+                                            {item.answer === 'lp' ? 'Luas Permukaan' : 'Volume'}
                                         </span>
                                     ) : (
-                                        <div className="flex gap-2 shrink-0">
+                                        <div className="flex flex-col gap-1.5 shrink-0 w-36">
                                             <button
                                                 type="button"
-                                                onClick={() => handleSortPick(item, true)}
-                                                className="min-h-[48px] px-4 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-lg active:scale-95"
+                                                onClick={() => handleSituationPick(item, 'lp')}
+                                                className="min-h-[40px] px-3 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-sm active:scale-95"
                                             >
-                                                Contoh
+                                                Luas Permukaan
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleSortPick(item, false)}
-                                                className="min-h-[48px] px-4 rounded-xl bg-white/20 text-white font-extrabold text-lg active:scale-95"
+                                                onClick={() => handleSituationPick(item, 'vol')}
+                                                className="min-h-[40px] px-3 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-sm active:scale-95"
                                             >
-                                                Bukan
+                                                Volume
                                             </button>
                                         </div>
                                     )}
@@ -1005,9 +997,9 @@ export default function RegionDiscoverPanel({
                         })}
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/35 border border-white/15 px-4 py-2.5">
-                        <span className="text-lg font-semibold text-amber-100">
-                            {sortFeedback || 'Pilih "Contoh" atau "Bukan" pada keempat benda di atas.'}
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/40 border border-white/15 px-4 py-2.5">
+                        <span className="text-lg font-bold text-amber-100 leading-snug">
+                            {sortFeedback || 'Pilih "Luas Permukaan" atau "Volume" pada keempat situasi di atas!'}
                         </span>
                         {allDone && (
                             <button
