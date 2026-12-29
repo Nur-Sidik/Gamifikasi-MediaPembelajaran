@@ -12,11 +12,11 @@ import {
     Copy,
     Check,
 } from 'lucide-react'
+import ReflectSummaryCard from './components/learn/ReflectSummaryCard'
 import { useGame } from './context/GameContext'
 import StageFrame from './components/layout/StageFrame'
 import MapCanvas from './game/MapCanvas'
-import ShapeViewer3D from './game/ShapeViewer3D'
-import MultiQuestionBoard from './components/quiz/MultiQuestionBoard'
+import BattleArena from './game/BattleArena'
 import MateriPanel from './components/learn/MateriPanel'
 import GuideScreen from './pages/GuideScreen'
 import ObjectivesScreen from './pages/ObjectivesScreen'
@@ -39,7 +39,6 @@ import {
     BOSS_PHASES,
     LEVEL_MATERIALS,
 } from './data/materials'
-import BattleArena from './game/BattleArena'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -414,9 +413,9 @@ export default function App() {
             )}
 
             <div className="relative w-full h-full flex flex-col p-3 gap-2.5">
-                {/* COVER */}
+                {/* COVER / DASHBOARD (REVISI 1: 2 KOLOM LEGA + TEKS AJAKAN) */}
                 {screen === 'cover' && (
-                    <div className="relative w-full h-full flex flex-col items-center justify-center text-center px-6 overflow-hidden rounded-2xl">
+                    <div className="relative w-full h-full flex flex-col justify-center px-6 py-4 overflow-hidden rounded-2xl">
                         <img
                             src={`${BASE}maps/${isNight ? 'cover-night.webp' : 'cover-day.webp'}`}
                             alt=""
@@ -424,154 +423,195 @@ export default function App() {
                             className="pointer-events-none absolute inset-0 w-full h-full object-cover select-none transition-opacity duration-700"
                         />
                         <div
-                            className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${isNight ? 'bg-slate-950/35' : 'bg-slate-950/25'
+                            className={`pointer-events-none absolute inset-0 transition-colors duration-700 ${isNight ? 'bg-slate-950/45' : 'bg-slate-950/30'
                                 }`}
                         />
 
-                        <button
-                            type="button"
-                            onClick={toggleMute}
-                            aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
-                            className="absolute top-3 right-3 z-20 min-h-[48px] min-w-[48px] px-4 rounded-xl bg-black/45 backdrop-blur-sm border border-white/20 text-white font-bold text-lg flex items-center gap-2 active:scale-95"
-                        >
-                            {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-                            <span>{muted ? 'Senyap' : 'Suara'}</span>
-                        </button>
+                        {/* Kontrol pojok kanan atas: Mode Waktu & Audio */}
+                        <div className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={toggleTimeMode}
+                                className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/25 text-white font-bold text-base whitespace-nowrap active:scale-95"
+                            >
+                                Mode: {isNight ? 'Malam → Pagi' : 'Siang → Sore'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={toggleMute}
+                                aria-label={muted ? 'Nyalakan suara' : 'Bisukan suara'}
+                                className="min-h-[48px] min-w-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-md border border-white/25 text-white font-bold text-base flex items-center gap-2 active:scale-95"
+                            >
+                                {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                                <span>{muted ? 'Senyap' : 'Suara'}</span>
+                            </button>
+                        </div>
 
-                        <div className="relative z-10 flex flex-col items-center space-y-3.5">
-                            <h1 className="text-5xl font-extrabold tracking-wide drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]">
-                                GEOVENTURE
-                            </h1>
-                            <p className="text-xl text-white/95 max-w-2xl leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-                                Petualangan menyelamatkan Pulau Jawa dengan memahami Bangun Ruang Sisi Datar.
-                            </p>
-
-                            <div className="flex items-center justify-center gap-5">
-                                {[
-                                    { id: 'male', label: 'Petualang Pria' },
-                                    { id: 'female', label: 'Petualang Wanita' },
-                                ].map((opt) => {
-                                    const active = heroGender === opt.id
-                                    return (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => {
-                                                setHeroGender(opt.id)
-                                                playSound('click', muted)
-                                            }}
-                                            className={`min-h-[48px] flex flex-col items-center px-5 py-2.5 rounded-2xl border-2 backdrop-blur-sm transition-all active:scale-95 ${active
-                                                ? 'bg-slate-950/60 border-amber-400 shadow-lg scale-105'
-                                                : 'bg-slate-950/40 border-white/25 opacity-85'
-                                                }`}
-                                        >
-                                            <img
-                                                src={`${BASE}characters/${opt.id}_idle.webp`}
-                                                alt={opt.label}
-                                                className="w-20 h-20 object-contain drop-shadow"
-                                            />
-                                            <span className="text-lg font-extrabold mt-1">{opt.label}</span>
-                                        </button>
-                                    )
-                                })}
-                            </div>
-
-                            <div className="flex flex-col items-center gap-1.5">
-                                <input
-                                    type="text"
-                                    maxLength={12}
-                                    value={playerName}
-                                    onChange={(e) => setPlayerName(e.target.value)}
-                                    placeholder="Nama panggilan (maks. 12 huruf)"
-                                    className="w-80 min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border-2 border-white/35 text-center text-white text-lg font-extrabold placeholder:text-white/60 focus:outline-none focus:border-amber-400"
-                                />
-                                <span className="text-sm font-semibold text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                                    Gunakan nama panggilan saja, tanpa spasi dan tanpa titik.
-                                </span>
-                            </div>
-
-                            {hasProgress && (
-                                <div className="px-5 py-1.5 rounded-xl bg-slate-950/60 backdrop-blur-sm border border-emerald-400/60 text-emerald-100 text-lg font-bold">
-                                    {checkpointLevel
-                                        ? `Checkpoint: ${checkpointLevel.region} — ${checkpointPhaseLabel} (Poin: ${score}, Lencana: ${badges.length}/${BADGES.length})`
-                                        : `Progres: ${completedLevels.length}/${LEVELS.length} wilayah (Poin: ${score}, Lencana: ${badges.length}/${BADGES.length})`}
+                        {/* Layout 2 kolom agar lega dan seluruh tombol terlihat di 1280x720 */}
+                        <div className="relative z-10 grid grid-cols-12 gap-6 items-center mt-8">
+                            {/* Kolom Kiri: Judul + Teks Ajakan */}
+                            <div className="col-span-6 flex flex-col items-start text-left space-y-4">
+                                <div>
+                                    <span className="inline-block px-3.5 py-1 rounded-full bg-amber-400/90 text-slate-950 font-extrabold text-sm tracking-wider uppercase shadow">
+                                        Game Petualangan Bangun Ruang SMP
+                                    </span>
+                                    <h1 className="mt-2 text-6xl font-extrabold tracking-wide drop-shadow-[0_4px_14px_rgba(0,0,0,0.85)] leading-none">
+                                        GEOVENTURE
+                                    </h1>
                                 </div>
-                            )}
 
-                            <div className="flex flex-wrap gap-3 justify-center">
-                                {hasProgress ? (
-                                    <>
-                                        <button
-                                            onClick={handleContinueFromCover}
-                                            className="min-h-[52px] px-7 rounded-xl bg-emerald-400 text-slate-900 font-extrabold text-xl shadow-lg active:scale-95"
-                                        >
-                                            {checkpoint ? 'Lanjutkan Checkpoint' : 'Lanjutkan'}
-                                        </button>
-                                        <button
-                                            onClick={handleStartFresh}
-                                            className="min-h-[52px] px-7 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xl shadow-lg active:scale-95"
-                                        >
-                                            Mulai Baru
-                                        </button>
-                                    </>
-                                ) : (
-                                    <button
-                                        onClick={handleStartFresh}
-                                        className="min-h-[52px] px-8 rounded-xl bg-amber-400 text-slate-900 font-extrabold text-xl shadow-lg active:scale-95"
-                                    >
-                                        Mulai Petualangan
-                                    </button>
+                                <div className="rounded-2xl bg-slate-950/55 backdrop-blur-md border border-white/25 p-5 shadow-2xl space-y-3">
+                                    <p className="text-2xl font-extrabold text-amber-300 leading-snug">
+                                        Halo, Petualang Matematika!
+                                    </p>
+                                    <p className="text-xl font-bold text-white/95 leading-relaxed">
+                                        Dadu, kotak kado, tenda, sampai atap rumah... ternyata semuanya menyimpan rahasia bangun ruang! Berani membongkarnya?
+                                    </p>
+                                    <p className="text-lg font-semibold text-white/90 leading-relaxed">
+                                        Yuk, belajar sambil bermain! Amati benda di sekitarmu, temukan sendiri konsepnya, taklukkan monster penjaga wilayah, dan kumpulkan semua lencananya. Matematika jadi seru, kamu pun makin paham!
+                                    </p>
+                                    <p className="text-xl font-extrabold text-emerald-300 pt-0.5">
+                                        Ayo, Mulai Berpetualang!
+                                    </p>
+                                </div>
+
+                                {hasProgress && (
+                                    <div className="w-full px-4 py-2 rounded-xl bg-slate-950/65 backdrop-blur-md border border-emerald-400/60 text-emerald-100 text-base font-extrabold shadow">
+                                        {checkpointLevel
+                                            ? `Checkpoint: ${checkpointLevel.region} — ${checkpointPhaseLabel} (Poin: ${score}, Lencana: ${badges.length}/${BADGES.length})`
+                                            : `Progres: ${completedLevels.length}/${LEVELS.length} wilayah (Poin: ${score}, Lencana: ${badges.length}/${BADGES.length})`}
+                                    </div>
                                 )}
-                                <button
-                                    onClick={toggleTimeMode}
-                                    className="min-h-[52px] px-5 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/25 text-white font-bold text-lg whitespace-nowrap active:scale-95"
-                                >
-                                    Mode: {isNight ? 'Malam → Pagi' : 'Siang → Sore'}
-                                </button>
                             </div>
 
-                            <div className="flex flex-wrap gap-2.5 justify-center pt-0.5">
-                                <button
-                                    onClick={() => navigate('badges')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-amber-300/50 text-amber-100 text-lg font-bold flex items-center gap-2 active:scale-95"
-                                >
-                                    <Award className="w-5 h-5" />
-                                    <span>Koleksi Lencana ({badges.length}/{BADGES.length})</span>
-                                </button>
-                                <button
-                                    onClick={() => navigate('leaderboard')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-emerald-300/50 text-emerald-100 text-lg font-bold flex items-center gap-2 active:scale-95"
-                                >
-                                    <Trophy className="w-5 h-5" />
-                                    <span>Papan Peringkat</span>
-                                </button>
-                            </div>
+                            {/* Kolom Kanan: Pilih Karakter + Nama + Tombol Aksi & Menu */}
+                            <div className="col-span-6 flex flex-col items-center space-y-3.5 rounded-3xl bg-slate-950/45 backdrop-blur-md border border-white/25 p-5 shadow-2xl">
+                                <p className="text-lg font-extrabold text-amber-200 tracking-wide">
+                                    Pilih Karakter Petualangmu!
+                                </p>
 
-                            <div className="flex flex-wrap gap-2.5 justify-center">
-                                <button
-                                    onClick={() => navigate('guide')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
-                                >
-                                    Panduan
-                                </button>
-                                <button
-                                    onClick={() => navigate('objectives')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
-                                >
-                                    Tujuan
-                                </button>
-                                <button
-                                    onClick={() => navigate('credits')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
-                                >
-                                    Kredit
-                                </button>
-                                <button
-                                    onClick={() => navigate('developer')}
-                                    className="min-h-[48px] px-4 rounded-xl bg-slate-950/55 backdrop-blur-sm border border-white/20 text-lg font-bold active:scale-95"
-                                >
-                                    Pengembang
-                                </button>
+                                <div className="flex items-center justify-center gap-4 w-full">
+                                    {[
+                                        { id: 'male', label: 'Petualang Pria' },
+                                        { id: 'female', label: 'Petualang Wanita' },
+                                    ].map((opt) => {
+                                        const active = heroGender === opt.id
+                                        return (
+                                            <button
+                                                key={opt.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setHeroGender(opt.id)
+                                                    playSound('click', muted)
+                                                }}
+                                                className={`flex-1 min-h-[118px] flex flex-col items-center justify-center px-4 py-2.5 rounded-2xl border-2 transition-all active:scale-95 ${active
+                                                    ? 'bg-slate-900/80 border-amber-400 shadow-lg scale-[1.03]'
+                                                    : 'bg-slate-900/40 border-white/20 opacity-85 hover:opacity-100'
+                                                    }`}
+                                            >
+                                                <img
+                                                    src={`${BASE}characters/${opt.id}_idle.webp`}
+                                                    alt={opt.label}
+                                                    className="w-20 h-20 object-contain drop-shadow"
+                                                />
+                                                <span className="text-lg font-extrabold mt-1">{opt.label}</span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
+
+                                <div className="w-full flex flex-col items-center gap-1">
+                                    <input
+                                        type="text"
+                                        maxLength={12}
+                                        value={playerName}
+                                        onChange={(e) => setPlayerName(e.target.value)}
+                                        placeholder="Nama panggilan (maks. 12 huruf)"
+                                        className="w-full min-h-[50px] px-4 rounded-xl bg-slate-950/65 border-2 border-white/35 text-center text-white text-xl font-extrabold placeholder:text-white/60 focus:outline-none focus:border-amber-400"
+                                    />
+                                    <span className="text-sm font-semibold text-white/85">
+                                        Gunakan nama panggilan saja, tanpa spasi dan tanpa titik.
+                                    </span>
+                                </div>
+
+                                <div className="w-full flex flex-wrap gap-3 justify-center pt-1">
+                                    {hasProgress ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={handleContinueFromCover}
+                                                className="flex-1 min-h-[54px] px-5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-xl shadow-lg active:scale-95"
+                                            >
+                                                {checkpoint ? 'Lanjutkan Checkpoint' : 'Lanjutkan'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={handleStartFresh}
+                                                className="min-h-[54px] px-6 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xl shadow-lg active:scale-95"
+                                            >
+                                                Mulai Baru
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={handleStartFresh}
+                                            className="w-full min-h-[56px] px-8 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-2xl shadow-lg active:scale-95"
+                                        >
+                                            Mulai Petualangan
+                                        </button>
+                                    )}
+                                </div>
+
+                                <div className="w-full grid grid-cols-2 gap-2.5 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('badges')}
+                                        className="min-h-[48px] px-3 rounded-xl bg-slate-950/55 border border-amber-300/50 text-amber-100 text-base font-extrabold flex items-center justify-center gap-2 active:scale-95"
+                                    >
+                                        <Award className="w-5 h-5 shrink-0" />
+                                        <span>Lencana ({badges.length}/{BADGES.length})</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('leaderboard')}
+                                        className="min-h-[48px] px-3 rounded-xl bg-slate-950/55 border border-emerald-300/50 text-emerald-100 text-base font-extrabold flex items-center justify-center gap-2 active:scale-95"
+                                    >
+                                        <Trophy className="w-5 h-5 shrink-0" />
+                                        <span>Papan Peringkat</span>
+                                    </button>
+                                </div>
+
+                                <div className="w-full grid grid-cols-4 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('guide')}
+                                        className="min-h-[46px] px-2 rounded-xl bg-slate-950/55 border border-white/25 text-base font-bold active:scale-95"
+                                    >
+                                        Panduan
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('objectives')}
+                                        className="min-h-[46px] px-2 rounded-xl bg-slate-950/55 border border-white/25 text-base font-bold active:scale-95"
+                                    >
+                                        Tujuan
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('credits')}
+                                        className="min-h-[46px] px-2 rounded-xl bg-slate-950/55 border border-white/25 text-base font-bold active:scale-95"
+                                    >
+                                        Kredit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate('developer')}
+                                        className="min-h-[46px] px-2 rounded-xl bg-slate-950/55 border border-white/25 text-base font-bold active:scale-95"
+                                    >
+                                        Pengembang
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -696,7 +736,7 @@ export default function App() {
                                             currentDialog.role === 'fairy'
                                                 ? 'fairy'
                                                 : currentDialog.role === 'monster' || currentDialog.role === 'boss'
-                                                    ? `monster_${activeLevel.id}`
+                                                    ? activeLevel.monsterSprite || `monster_${activeLevel.id}`
                                                     : heroGender
                                         }
                                         animated={currentDialog.role === 'fairy' || currentDialog.role === 'hero'}
@@ -804,9 +844,10 @@ export default function App() {
                             />
                         )}
 
-                        {/* TAHAP 3: TANTANGAN (+ TOMBOL "LIHAT MATERI") */}
+                        {/* TAHAP 3: TANTANGAN (MODE GAME RPG) */}
                         {phase === 'quiz' && (
                             <BattleArena
+                                levelId={activeLevel.id}
                                 playerName={playerName || 'Petualang'}
                                 regionTitle={`${activeLevel.region} — ${activeLevel.title}`}
                                 monsterName={activeLevel.monster}
@@ -817,6 +858,7 @@ export default function App() {
                                 maxHp={maxHp}
                                 score={activeLevel.isBoss ? evalScore : score}
                                 muted={muted}
+                                bgImage={`${BASE}maps/${activeLevel.arenaBg || 'java-map.webp'}`}
                                 onToggleMute={toggleMute}
                                 onOpenMateri={!activeLevel.isBoss ? () => {
                                     setShowMateriModal(true)
@@ -828,23 +870,26 @@ export default function App() {
                             />
                         )}
 
-                        {/* TAHAP 4: REFLEKSI */}
+                        {/* TAHAP 4: REFLEKSI (REVISI 5: RANGKUMAN BERGAMBAR + CERITA OPSIONAL) */}
                         {phase === 'reflect' && (
                             <>
-                                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-6 flex flex-col justify-between gap-4">
-                                    <div className="space-y-4">
-                                        <h2 className="text-3xl font-extrabold text-emerald-300">
-                                            Ceritakan dengan Kalimatmu Sendiri
-                                        </h2>
-                                        <p className="text-xl text-white/95 leading-snug">
-                                            {activeMaterial.reflectPrompt}
-                                        </p>
+                                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
+                                    <ReflectSummaryCard levelId={activeLevel.id} />
+
+                                    <div className="space-y-2">
+                                        <label
+                                            htmlFor="reflect-input"
+                                            className="block text-2xl font-extrabold text-emerald-300"
+                                        >
+                                            Mau cerita apa yang kamu pahami? (Opsional)
+                                        </label>
                                         <textarea
-                                            rows={6}
+                                            id="reflect-input"
+                                            rows={3}
                                             value={currentReflection}
                                             onChange={(e) => saveReflection(activeLevel.id, e.target.value)}
-                                            placeholder="Tulis penjelasanmu di sini (tidak dinilai otomatis)..."
-                                            className="w-full rounded-2xl bg-white/10 border-2 border-white/25 p-4 text-xl text-white font-semibold focus:outline-none focus:border-emerald-400 resize-none"
+                                            placeholder="Boleh dikosongkan dan tidak dinilai. Kalau mau cerita singkat dengan kalimatmu sendiri, tulis di sini ya..."
+                                            className="w-full rounded-2xl bg-white/10 border-2 border-white/25 p-3.5 text-lg text-white font-semibold placeholder:text-white/55 focus:outline-none focus:border-emerald-400 resize-none"
                                         />
                                     </div>
                                 </div>
