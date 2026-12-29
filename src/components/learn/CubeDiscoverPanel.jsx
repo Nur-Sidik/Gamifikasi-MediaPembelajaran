@@ -159,48 +159,47 @@ function UnitCubeStackSvg({ layers = 1 }) {
     )
 }
 
-function ObjectMiniSvg({ icon }) {
-    if (icon === 'dadu') {
+function SituationSvg({ icon }) {
+    if (icon === 'wrap') {
         return (
-            <svg viewBox="0 0 96 86" className="w-20 h-18 shrink-0">
-                <polygon points="24,26 60,26 76,14 40,14" fill="#f8fafc" stroke="#0f172a" strokeWidth="2.5" />
-                <rect x="24" y="26" width="36" height="36" fill="#e2e8f0" stroke="#0f172a" strokeWidth="2.5" />
-                <polygon points="60,26 76,14 76,50 60,62" fill="#cbd5e1" stroke="#0f172a" strokeWidth="2.5" />
-                <circle cx="34" cy="36" r="3.2" fill="#0f172a" />
-                <circle cx="50" cy="36" r="3.2" fill="#0f172a" />
-                <circle cx="42" cy="44" r="3.2" fill="#0f172a" />
-                <circle cx="34" cy="52" r="3.2" fill="#0f172a" />
-                <circle cx="50" cy="52" r="3.2" fill="#0f172a" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="22,30 62,30 78,16 38,16" fill="#7dd3fc" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="22" y="30" width="40" height="40" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="62,30 78,16 78,56 62,70" fill="#0284c7" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="38" y="30" width="8" height="40" fill="#f43f5e" />
+                <polygon points="38,30 46,30 62,16 54,16" fill="#fb7185" />
+                <circle cx="46" cy="20" r="5" fill="#fde047" stroke="#0f172a" strokeWidth="1.5" />
             </svg>
         )
     }
-    if (icon === 'rubik') {
+    if (icon === 'water') {
         return (
-            <svg viewBox="0 0 96 86" className="w-20 h-18 shrink-0">
-                <polygon points="24,26 60,26 76,14 40,14" fill="#fde047" stroke="#0f172a" strokeWidth="2.5" />
-                <rect x="24" y="26" width="36" height="36" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.5" />
-                <polygon points="60,26 76,14 76,50 60,62" fill="#fb7185" stroke="#0f172a" strokeWidth="2.5" />
-                <line x1="36" y1="26" x2="36" y2="62" stroke="#0f172a" strokeWidth="2" />
-                <line x1="48" y1="26" x2="48" y2="62" stroke="#0f172a" strokeWidth="2" />
-                <line x1="24" y1="38" x2="60" y2="38" stroke="#0f172a" strokeWidth="2" />
-                <line x1="24" y1="50" x2="60" y2="50" stroke="#0f172a" strokeWidth="2" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="20,28 64,28 80,16 36,16" fill="rgba(186,230,253,0.5)" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="20" y="36" width="44" height="34" fill="#38bdf8" stroke="#0f172a" strokeWidth="2.2" />
+                <rect x="20" y="28" width="44" height="42" fill="none" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="64,28 80,16 80,58 64,70" fill="rgba(2,132,199,0.75)" stroke="#0f172a" strokeWidth="2.4" />
+                <line x1="22" y1="38" x2="62" y2="38" stroke="#e0f2fe" strokeWidth="3" strokeDasharray="6 3" />
             </svg>
         )
     }
-    if (icon === 'sepatu') {
+    if (icon === 'paint') {
         return (
-            <svg viewBox="0 0 108 86" className="w-20 h-18 shrink-0">
-                <polygon points="14,34 74,34 94,20 34,20" fill="#fdba74" stroke="#0f172a" strokeWidth="2.5" />
-                <rect x="14" y="34" width="60" height="30" fill="#fb923c" stroke="#0f172a" strokeWidth="2.5" />
-                <polygon points="74,34 94,20 94,50 74,64" fill="#ea580c" stroke="#0f172a" strokeWidth="2.5" />
+            <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+                <polygon points="20,30 58,30 74,18 36,18" fill="#fcd34d" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="20" y="30" width="38" height="38" fill="#fbbf24" stroke="#0f172a" strokeWidth="2.4" />
+                <polygon points="58,30 74,18 74,56 58,68" fill="#f59e0b" stroke="#0f172a" strokeWidth="2.4" />
+                <rect x="64" y="30" width="22" height="10" rx="3" fill="#38bdf8" stroke="#0f172a" strokeWidth="2" />
+                <line x1="75" y1="40" x2="75" y2="62" stroke="#92400e" strokeWidth="4" strokeLinecap="round" />
             </svg>
         )
     }
     return (
-        <svg viewBox="0 0 96 86" className="w-20 h-18 shrink-0">
-            <rect x="30" y="20" width="36" height="44" fill="#94a3b8" stroke="#0f172a" strokeWidth="2.5" />
-            <ellipse cx="48" cy="20" rx="18" ry="7" fill="#e2e8f0" stroke="#0f172a" strokeWidth="2.5" />
-            <ellipse cx="48" cy="64" rx="18" ry="7" fill="#64748b" stroke="#0f172a" strokeWidth="2.5" />
+        <svg viewBox="0 0 96 86" className="w-20 h-16 shrink-0">
+            <rect x="18" y="20" width="54" height="50" rx="6" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" strokeWidth="2.5" />
+            {[[24, 52], [38, 52], [52, 52], [31, 38], [45, 38], [38, 25]].map(([x, y], i) => (
+                <rect key={i} x={x} y={y} width="13" height="13" rx="2" fill="#fde047" stroke="#0f172a" strokeWidth="1.6" />
+            ))}
         </svg>
     )
 }
@@ -208,7 +207,6 @@ function ObjectMiniSvg({ icon }) {
 function formatGuessBadge(currentGuess, answerLabel) {
     const trimmed = String(currentGuess || '').trim()
     if (!trimmed) return `Kunci soal kado: ${answerLabel}`
-    // Hanya tampilkan "Aslinya ..." jika jawaban berupa angka (jawaban pertanyaan kuantitatif)
     const isNumericGuess = /^\s*\d[\d.,]*(\s*(cm²|cm2|cm³|cm3|liter|rusuk|kali|pasang|segitiga|sisi))?\s*$/i.test(trimmed)
     if (isNumericGuess && answerLabel) {
         return `Dugaanmu: "${trimmed}" → Aslinya ${answerLabel}`
@@ -305,6 +303,41 @@ function getCorrectLabel(step) {
     return step.options?.[step.answerIndex] || ''
 }
 
+const DEFAULT_CUBE_SITUATIONS = [
+    {
+        id: 'k_kado',
+        icon: 'wrap',
+        title: 'Membungkus kotak kado berbentuk kubus',
+        answer: 'lp',
+        correctText: 'Benar! Membungkus seluruh sisi luar kotak kado berarti mencari bahan penutup = Luas Permukaan (LP = 6 × s²).',
+        wrongText: 'Kurang tepat nih. Membungkus itu menutupi bagian luar/sisi-sisinya, bukan mengisi ruang di dalam. Jadi yang dicari adalah Luas Permukaan.',
+    },
+    {
+        id: 'k_bak',
+        icon: 'water',
+        title: 'Mengisi bak mandi kubus dengan air',
+        answer: 'vol',
+        correctText: 'Benar! Air mengisi seluruh ruang di bagian dalam bak mandi, jadi yang dicari adalah Volume (V = s³).',
+        wrongText: 'Kurang tepat nih. Mengisi air itu menghitung seberapa banyak ruang di dalam bak, jadi yang dicari adalah Volume.',
+    },
+    {
+        id: 'k_cat',
+        icon: 'paint',
+        title: 'Mengecat seluruh sisi peti kubus',
+        answer: 'lp',
+        correctText: 'Benar! Cat menempel pada permukaan luar keenam sisi peti kubus, jadi yang dicari adalah Luas Permukaan.',
+        wrongText: 'Kurang tepat nih. Cat hanya melapisi permukaan luar sisi peti, bukan mengisi bagian dalamnya. Jadi jawabannya Luas Permukaan.',
+    },
+    {
+        id: 'k_gula',
+        icon: 'cubes',
+        title: 'Menghitung banyak gula batu kubus yang muat dalam toples kubus',
+        answer: 'vol',
+        correctText: 'Benar! Menghitung berapa banyak gula batu yang muat di dalam toples berarti menghitung kapasitas ruang = Volume.',
+        wrongText: 'Kurang tepat nih. Gula batu ditumpuk memenuhi bagian dalam toples, jadi yang dicari adalah Volume.',
+    },
+]
+
 export default function CubeDiscoverPanel({
     material,
     currentGuess = '',
@@ -318,7 +351,7 @@ export default function CubeDiscoverPanel({
 }) {
     const lpSteps = material.discover.lpSteps
     const volSteps = material.discover.volumeSteps
-    const sortItems = material.discover.examplesSort
+    const situationItems = material.discover.situationQuiz || DEFAULT_CUBE_SITUATIONS
 
     const [internalSection, setInternalSection] = useState(
         typeof savedState.section === 'number' ? savedState.section : alreadyDone ? 3 : 0
@@ -331,12 +364,10 @@ export default function CubeDiscoverPanel({
         onUpdateState?.({ section: next })
     }
 
-    // Status selesai permanen (tidak hilang saat "Coba Lagi dari Awal")
     const [lpDone, setLpDone] = useState(Boolean(savedState.lpDone || alreadyDone))
     const [volDone, setVolDone] = useState(Boolean(savedState.volDone || alreadyDone))
     const [sortDone, setSortDone] = useState(Boolean(savedState.sortDone || alreadyDone))
 
-    // Indeks & mode ulang per bagian
     const [lpIndex, setLpIndex] = useState(
         typeof savedState.lpIndex === 'number' ? Math.min(savedState.lpIndex, lpSteps.length - 1) : 0
     )
@@ -358,7 +389,7 @@ export default function CubeDiscoverPanel({
         if (savedState.sortedMap && Object.keys(savedState.sortedMap).length > 0) {
             return savedState.sortedMap
         }
-        return alreadyDone ? Object.fromEntries(sortItems.map((i) => [i.id, true])) : {}
+        return alreadyDone ? Object.fromEntries(situationItems.map((i) => [i.id, true])) : {}
     })
     const [sortFeedback, setSortFeedback] = useState('')
 
@@ -478,14 +509,14 @@ export default function CubeDiscoverPanel({
         playSound('click', muted)
     }
 
-    const handleSortPick = (item, pickedIsExample) => {
-        if (pickedIsExample === item.isExample) {
+    const handleSituationPick = (item, picked) => {
+        if (picked === item.answer) {
             const nextMap = { ...sortedMap, [item.id]: true }
             setSortedMap(nextMap)
-            setSortFeedback(`Benar! ${item.name}: ${item.reason}`)
+            setSortFeedback(item.correctText)
             playSound('correct', muted)
 
-            const nextSortDone = sortItems.every((it) => nextMap[it.id] === true)
+            const nextSortDone = situationItems.every((it) => nextMap[it.id] === true)
             if (nextSortDone) {
                 setSortDone(true)
             }
@@ -494,14 +525,14 @@ export default function CubeDiscoverPanel({
                 sortDone: sortDone || nextSortDone,
             })
         } else {
-            setSortFeedback(`Belum tepat. ${item.name}: ${item.reason}`)
+            setSortFeedback(item.wrongText)
             playSound('wrong', muted)
         }
     }
 
-    const handleRetrySort = () => {
+    const handleRetrySituations = () => {
         setSortedMap({})
-        setSortFeedback('Ulangi memilah keempat benda. Tanda selesai tetap tersimpan.')
+        setSortFeedback('Yuk coba tebak ulang keempat situasi di atas!')
         playSound('click', muted)
         persistState({ sortedMap: {} })
     }
@@ -509,7 +540,7 @@ export default function CubeDiscoverPanel({
     const tabs = [
         { id: 0, label: '1. Luas', done: lpDone, locked: false },
         { id: 1, label: '2. Volume', done: volDone, locked: false },
-        { id: 2, label: '3. Pilah Contoh', done: sortDone, locked: false },
+        { id: 2, label: '3. Tebak Situasi', done: sortDone, locked: false },
         { id: 3, label: '4. Kartu Rangkuman', done: allDone, locked: !allDone },
     ]
 
@@ -528,15 +559,14 @@ export default function CubeDiscoverPanel({
                             setInputVal('')
                             playSound('click', muted)
                         }}
-                        className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 ${
-                            section === tab.id
+                        className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 ${section === tab.id
                                 ? 'bg-amber-400 text-slate-950 border-white'
                                 : tab.locked
                                     ? 'bg-white/5 text-white/40 border-white/10 cursor-not-allowed'
                                     : tab.done
                                         ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60'
                                         : 'bg-slate-950/60 text-white/85 border-white/20'
-                        }`}
+                            }`}
                     >
                         {tab.locked ? (
                             <Lock className="w-5 h-5 shrink-0" />
@@ -548,7 +578,7 @@ export default function CubeDiscoverPanel({
                 ))}
             </div>
 
-            {/* SUB-TUGAS 1: LUAS PERMUKAAN (MODE JAWAB / MODE TINJAU) */}
+            {/* SUB-TUGAS 1: LUAS PERMUKAAN */}
             {section === 0 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-row items-center gap-6">
                     <div className="w-5/12 h-full rounded-2xl bg-black/30 border border-white/15 flex items-center justify-center p-4">
@@ -649,11 +679,10 @@ export default function CubeDiscoverPanel({
                                         setLpIndex((p) => Math.max(0, p - 1))
                                         playSound('click', muted)
                                     }}
-                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
-                                        lpIndex === 0
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${lpIndex === 0
                                             ? 'bg-white/5 text-white/35 cursor-not-allowed'
                                             : 'bg-white/15 text-white'
-                                    }`}
+                                        }`}
                                 >
                                     <ChevronLeft className="w-5 h-5" />
                                     <span>Sebelumnya</span>
@@ -699,7 +728,7 @@ export default function CubeDiscoverPanel({
                 </div>
             )}
 
-            {/* SUB-TUGAS 2: VOLUME (MODE JAWAB / MODE TINJAU) */}
+            {/* SUB-TUGAS 2: VOLUME */}
             {section === 1 && (
                 <div className="flex-1 min-h-0 flex flex-row gap-4">
                     <div className="w-5/12 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col items-center justify-between">
@@ -719,11 +748,10 @@ export default function CubeDiscoverPanel({
                                         setLayers(n)
                                         playSound('click', muted)
                                     }}
-                                    className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${
-                                        layers === n
+                                    className={`min-h-[48px] rounded-xl font-extrabold text-lg border-2 active:scale-95 ${layers === n
                                             ? 'bg-sky-400 text-slate-950 border-white'
                                             : 'bg-white/10 text-white border-white/20'
-                                    }`}
+                                        }`}
                                 >
                                     {n} Lapis
                                 </button>
@@ -798,11 +826,10 @@ export default function CubeDiscoverPanel({
                                         setVolIndex((p) => Math.max(0, p - 1))
                                         playSound('click', muted)
                                     }}
-                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${
-                                        volIndex === 0
+                                    className={`min-h-[48px] px-4 rounded-xl font-extrabold text-lg flex items-center gap-1 active:scale-95 ${volIndex === 0
                                             ? 'bg-white/5 text-white/35 cursor-not-allowed'
                                             : 'bg-white/15 text-white'
-                                    }`}
+                                        }`}
                                 >
                                     <ChevronLeft className="w-5 h-5" />
                                     <span>Sebelumnya</span>
@@ -838,7 +865,7 @@ export default function CubeDiscoverPanel({
                                         }}
                                         className="min-h-[48px] px-4 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-lg flex items-center gap-1 active:scale-95"
                                     >
-                                        <span>Lanjut ke Pilah Contoh</span>
+                                        <span>Lanjut ke Tebak Situasi</span>
                                         <ChevronRight className="w-5 h-5" />
                                     </button>
                                 )}
@@ -848,64 +875,68 @@ export default function CubeDiscoverPanel({
                 </div>
             )}
 
-            {/* SUB-TUGAS 3: PILAH CONTOH BERGAMBAR */}
+            {/* SUB-TUGAS 3: TEBAK SITUASI (LUAS PERMUKAAN ATAU VOLUME?) */}
             {section === 2 && (
                 <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                    <div className="flex items-center justify-between gap-3">
-                        <p className="text-xl font-extrabold text-white">
-                            Kelompokkan benda berikut: kubus atau bukan kubus?
-                        </p>
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <span className="px-3 py-1 rounded-full bg-purple-600/85 border border-purple-300/40 text-sm font-extrabold text-purple-50">
+                                PK: Memecahkan Masalah
+                            </span>
+                            <p className="text-xl font-extrabold text-white">
+                                Ayo amati! Kira-kira yang dicari luas permukaan atau volume?
+                            </p>
+                        </div>
                         {Object.keys(sortedMap).length > 0 && (
                             <button
                                 type="button"
-                                onClick={handleRetrySort}
-                                className="min-h-[48px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-lg flex items-center gap-1.5 shrink-0 active:scale-95"
+                                onClick={handleRetrySituations}
+                                className="min-h-[44px] px-4 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-base flex items-center gap-1.5 shrink-0 active:scale-95"
                             >
-                                <RotateCcw className="w-5 h-5" />
-                                <span>Coba Lagi dari Awal</span>
+                                <RotateCcw className="w-4 h-4" />
+                                <span>Tebak Ulang</span>
                             </button>
                         )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
-                        {sortItems.map((item) => {
+                        {situationItems.map((item) => {
                             const done = sortedMap[item.id] === true
                             return (
                                 <div
                                     key={item.id}
-                                    className={`rounded-xl border-2 p-3 flex items-center justify-between gap-3 ${
-                                        done
+                                    className={`rounded-xl border-2 p-3 flex items-center justify-between gap-3 ${done
                                             ? 'bg-emerald-500/20 border-emerald-400/70'
                                             : 'bg-white/10 border-white/20'
-                                    }`}
+                                        }`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <ObjectMiniSvg icon={item.icon} />
-                                        <span className="text-xl font-extrabold text-white truncate">
-                                            {item.name}
+                                        <SituationSvg icon={item.icon} />
+                                        <span className="text-lg font-extrabold text-white leading-snug">
+                                            {item.title}
                                         </span>
                                     </div>
 
                                     {done ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-400/25 text-emerald-200 text-lg font-extrabold shrink-0">
+                                        <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-400/25 text-emerald-200 text-base font-extrabold shrink-0">
                                             <CheckCircle2 className="w-5 h-5" />
-                                            {item.isExample ? 'Kubus' : 'Bukan'}
+                                            {item.answer === 'lp' ? 'Luas Permukaan' : 'Volume'}
                                         </span>
                                     ) : (
-                                        <div className="flex gap-2 shrink-0">
+                                        <div className="flex flex-col gap-1.5 shrink-0 w-36">
                                             <button
                                                 type="button"
-                                                onClick={() => handleSortPick(item, true)}
-                                                className="min-h-[48px] px-4 rounded-xl bg-sky-400 text-slate-950 font-extrabold text-lg active:scale-95"
+                                                onClick={() => handleSituationPick(item, 'lp')}
+                                                className="min-h-[40px] px-3 rounded-lg bg-sky-400 text-slate-950 font-extrabold text-sm active:scale-95"
                                             >
-                                                Kubus
+                                                Luas Permukaan
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleSortPick(item, false)}
-                                                className="min-h-[48px] px-4 rounded-xl bg-white/20 text-white font-extrabold text-lg active:scale-95"
+                                                onClick={() => handleSituationPick(item, 'vol')}
+                                                className="min-h-[40px] px-3 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-sm active:scale-95"
                                             >
-                                                Bukan
+                                                Volume
                                             </button>
                                         </div>
                                     )}
@@ -914,9 +945,9 @@ export default function CubeDiscoverPanel({
                         })}
                     </div>
 
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/35 border border-white/15 px-4 py-2.5">
-                        <span className="text-lg font-semibold text-amber-100">
-                            {sortFeedback || 'Pilih "Kubus" atau "Bukan" pada keempat benda di atas.'}
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-black/40 border border-white/15 px-4 py-2.5">
+                        <span className="text-lg font-bold text-amber-100 leading-snug">
+                            {sortFeedback || 'Pilih "Luas Permukaan" atau "Volume" pada keempat situasi di atas!'}
                         </span>
                         {allDone && (
                             <button
