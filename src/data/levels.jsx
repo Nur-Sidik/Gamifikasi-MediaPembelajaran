@@ -12,6 +12,7 @@ export const LEVELS = [
         y: 41,
         monster: 'Slime Kubik',
         monsterSprite: 'kubus',
+        arenaBg: 'banten.jpeg',
         summary: 'Semua rusuk sama panjang. Pelajari sifat sisi, rusuk, luas permukaan, dan volume kubus.',
         formulas: [
             'Luas Permukaan = 6 × s²',
@@ -30,6 +31,7 @@ export const LEVELS = [
         y: 33,
         monster: 'Golem Kotak',
         monsterSprite: 'balok',
+        arenaBg: 'jakarta.jpeg',
         summary: 'Memiliki panjang, lebar, dan tinggi berbeda dengan 6 sisi persegi panjang berpasangan.',
         formulas: [
             'Luas Permukaan = 2 × (p·l + p·t + l·t)',
@@ -48,6 +50,7 @@ export const LEVELS = [
         y: 48,
         monster: 'Penjaga Prisma',
         monsterSprite: 'prisma',
+        arenaBg: 'jabar.jpeg',
         summary: 'Bangun ruang dengan alas dan tutup kongruen serta sisi tegak berbentuk persegi panjang.',
         formulas: [
             'Luas Permukaan = (2 × L alas) + (K alas × t)',
@@ -66,6 +69,7 @@ export const LEVELS = [
         y: 47,
         monster: 'Roh Piramid Tiga',
         monsterSprite: 'piramid',
+        arenaBg: 'jateng.jpeg',
         summary: 'Limas beralas segitiga dengan 3 sisi tegak yang bertemu di satu titik puncak.',
         formulas: [
             'Luas Permukaan = L alas + jumlah L sisi tegak',
@@ -84,6 +88,7 @@ export const LEVELS = [
         y: 57,
         monster: 'Titan Limas',
         monsterSprite: 'limas',
+        arenaBg: 'jatim.jpeg',
         summary: 'Limas beralas segiempat yang kokoh dengan 4 sisi tegak segitiga menuju titik puncak.',
         formulas: [
             'Luas Permukaan = L alas + jumlah L sisi tegak',
@@ -102,6 +107,7 @@ export const LEVELS = [
         y: 59,
         monster: 'Raja Geometri',
         monsterSprite: 'boss',
+        arenaBg: 'yogya.jpeg',
         summary: 'Pertarungan akhir! Selesaikan seluruh tantangan gabungan bangun ruang sisi datar.',
         formulas: [
             'Evaluasi akhir memakai skor terpisah dari poin latihan',
