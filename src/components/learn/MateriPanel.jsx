@@ -6,6 +6,8 @@ import {
     MessageCircle,
     Sparkles,
     RotateCcw,
+    XCircle,
+    X,
 } from 'lucide-react'
 import ShapeElementsDiagram from './ShapeElementsDiagram'
 import CubeExplorePanel from './CubeExplorePanel'
@@ -13,6 +15,8 @@ import CubeDiscoverPanel from './CubeDiscoverPanel'
 import RegionExplorePanel from './RegionExplorePanel'
 import RegionDiscoverPanel from './RegionDiscoverPanel'
 import { playSound } from '../../utils/sound'
+
+const BASE = import.meta.env.BASE_URL
 
 function RealObjectSvg({ id }) {
     if (id === 'dadu') {
@@ -146,6 +150,7 @@ export default function MateriPanel({
     const [activeElId, setActiveElIdState] = useState(savedState.activeElId || 'sisi')
     const [sortedMap, setSortedMapState] = useState(savedState.step4Sorted || {})
     const [sortFeedback, setSortFeedback] = useState('')
+    const [showStep1Popup, setShowStep1Popup] = useState(false)
 
     const [discoverSection, setDiscoverSectionState] = useState(
         typeof savedState.discover?.section === 'number'
@@ -162,6 +167,7 @@ export default function MateriPanel({
         setActiveElIdState(savedState.activeElId || 'sisi')
         setSortedMapState(savedState.step4Sorted || {})
         setSortFeedback('')
+        setShowStep1Popup(false)
         setDiscoverSectionState(
             typeof savedState.discover?.section === 'number'
                 ? savedState.discover.section
@@ -177,8 +183,19 @@ export default function MateriPanel({
     const hasStep7Input = step7Fields.some((f) => String(step7Vals[f.key] || '').trim().length > 0)
     const showSolution = Boolean(step7Vals.showSolution)
 
+    const step1Options =
+        m.step1.quickAnswerDetails ||
+        m.step1.quickAnswers.map((label) => ({
+            label,
+            isCorrect: false,
+            explanation: '',
+        }))
+    const selectedStep1Detail =
+        step1Options.find((opt) => opt.label === currentGuess) || null
+
     const setStep = (nextStep) => {
         setStepState(nextStep)
+        setShowStep1Popup(false)
         onUpdateState?.({ step: nextStep })
     }
 
@@ -207,6 +224,12 @@ export default function MateriPanel({
             ...prev,
             explore: { ...(prev.explore || {}), ...patch },
         }))
+    }
+
+    const handleStep1Pick = (opt) => {
+        onSaveGuess?.(opt.label)
+        setShowStep1Popup(true)
+        playSound(opt.isCorrect ? 'correct' : 'wrong', muted)
     }
 
     const handleSortPick = (item, pickedIsExample) => {
@@ -278,9 +301,18 @@ export default function MateriPanel({
     ]
 
     return (
-        <div className="flex-1 min-h-0 flex flex-col gap-3">
-            {/* Indikator Langkah x dari 7 */}
-            <div className="flex items-center justify-between gap-3 bg-slate-950/65 border border-white/20 px-4 py-2 rounded-xl shrink-0">
+        <div className="materi-glass-stage relative flex-1 min-h-0 flex flex-col gap-3 overflow-hidden rounded-2xl p-2.5 border border-white/25 shadow-2xl">
+            {/* Background Peta Pulau Jawa + lapisan gelap tipis agar teks tetap kontras */}
+            <img
+                src={`${BASE}maps/java-map.webp`}
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover scale-105 brightness-75 saturate-105 select-none"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]" />
+
+            {/* Indikator Langkah x dari 7 (Glassmorphism) */}
+            <div className="relative z-10 flex items-center justify-between gap-3 bg-slate-950/45 backdrop-blur-md border border-white/25 px-4 py-2 rounded-xl shadow-lg shrink-0">
                 <span className="text-xl font-extrabold text-amber-300">
                     Langkah {step} dari 7: {stepTitles[step - 1]}
                 </span>
@@ -293,13 +325,12 @@ export default function MateriPanel({
                                 setStep(n)
                                 playSound('click', muted)
                             }}
-                            className={`min-h-[36px] min-w-[36px] rounded-lg font-extrabold text-lg transition-all active:scale-95 ${
-                                step === n
-                                    ? 'bg-amber-400 text-slate-950'
+                            className={`min-h-[36px] min-w-[36px] rounded-lg font-extrabold text-lg transition-all active:scale-95 border ${step === n
+                                    ? 'bg-amber-400 text-slate-950 border-white shadow-md'
                                     : n < step
-                                        ? 'bg-emerald-500/35 text-emerald-200 border border-emerald-400/50'
-                                        : 'bg-white/10 text-white/60'
-                            }`}
+                                        ? 'bg-emerald-500/35 text-emerald-100 border-emerald-300/60 backdrop-blur-sm'
+                                        : 'bg-white/10 text-white/75 border-white/20 backdrop-blur-sm hover:bg-white/20'
+                                }`}
                         >
                             {n}
                         </button>
@@ -307,394 +338,452 @@ export default function MateriPanel({
                 </div>
             </div>
 
-            {/* LANGKAH 1: APERSEPSI & KONTEKS */}
-            {step === 1 && (
-                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4">
-                    <div
-                        className={`grid gap-4 ${
-                            m.step1.objects.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
-                        }`}
-                    >
-                        {m.step1.objects.map((obj) => (
-                            <div
-                                key={obj.id}
-                                className="rounded-2xl bg-white/10 border border-white/20 p-4 flex flex-col items-center justify-center gap-2"
-                            >
-                                <RealObjectSvg id={obj.id} />
-                                <span className="text-xl font-extrabold text-white">{obj.name}</span>
+            {/* Wrapper Konten Utama di atas background */}
+            <div className="relative z-10 flex-1 min-h-0 flex flex-col gap-3 overflow-hidden">
+                {/* LANGKAH 1: APERSEPSI & KONTEKS */}
+                {step === 1 && (
+                    <div className="relative flex-1 min-h-0 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-4 flex flex-col justify-between gap-3 overflow-hidden">
+                        <div className="flex items-center justify-between gap-3 flex-wrap shrink-0">
+                            <div className="flex items-center gap-2.5 flex-wrap">
+                                <span className="px-3 py-1 rounded-full bg-purple-600/80 backdrop-blur-sm border border-purple-300/50 text-sm font-extrabold text-purple-50 shadow">
+                                    PK: Menyatakan Ulang Konsep
+                                </span>
+                                <p className="text-xl font-extrabold text-amber-200 drop-shadow">
+                                    Ayo amati gambar berikut! {m.step1.contextNote}
+                                </p>
                             </div>
-                        ))}
-                    </div>
-
-                    <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                            <p className="text-lg font-bold text-amber-200">{m.step1.contextNote}</p>
                             {currentGuess && (
                                 <button
                                     type="button"
                                     onClick={() => {
                                         onSaveGuess?.('')
+                                        setShowStep1Popup(false)
                                         playSound('click', muted)
                                     }}
-                                    className="min-h-[40px] px-3.5 rounded-lg bg-sky-500/25 border border-sky-400/50 text-sky-100 text-base font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95"
+                                    className="min-h-[42px] px-3.5 rounded-lg bg-sky-500/30 backdrop-blur-sm border border-sky-300/55 text-sky-100 text-base font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95"
                                 >
                                     <RotateCcw className="w-4 h-4" />
-                                    <span>Coba Lagi</span>
+                                    <span>Pilih Ulang</span>
                                 </button>
                             )}
                         </div>
-                        <div className="grid grid-cols-3 gap-2.5 text-lg font-extrabold text-sky-200">
+
+                        <div
+                            className={`grid gap-3 flex-1 min-h-0 items-center ${m.step1.objects.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                                }`}
+                        >
+                            {m.step1.objects.map((obj) => (
+                                <div
+                                    key={obj.id}
+                                    className="h-full max-h-[180px] rounded-2xl bg-white/10 backdrop-blur-md border border-white/25 shadow-lg p-3 flex flex-col items-center justify-center gap-1.5"
+                                >
+                                    <RealObjectSvg id={obj.id} />
+                                    <span className="text-xl font-extrabold text-white">{obj.name}</span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5 text-base font-extrabold text-sky-100 shrink-0">
                             {m.step1.questions.map((q) => (
-                                <div key={q} className="rounded-xl bg-sky-500/15 border border-sky-400/35 px-3.5 py-2.5">
+                                <div
+                                    key={q}
+                                    className="rounded-xl bg-sky-500/20 backdrop-blur-sm border border-sky-300/40 px-3.5 py-2 leading-snug shadow"
+                                >
                                     {q}
                                 </div>
                             ))}
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2.5">
-                            {m.step1.quickAnswers.map((ans) => (
-                                <button
-                                    key={ans}
-                                    type="button"
-                                    onClick={() => {
-                                        onSaveGuess?.(ans)
-                                        playSound('click', muted)
-                                    }}
-                                    className={`min-h-[48px] px-4 rounded-xl border-2 text-lg font-extrabold active:scale-95 ${
-                                        currentGuess === ans
-                                            ? 'bg-amber-400 text-slate-950 border-white'
-                                            : 'bg-white/10 text-white border-white/25'
-                                    }`}
-                                >
-                                    {ans}
-                                </button>
-                            ))}
-                        </div>
-
-                        <input
-                            type="text"
-                            value={currentGuess}
-                            onChange={(e) => onSaveGuess?.(e.target.value)}
-                            placeholder={m.step1.placeholder}
-                            className="w-full min-h-[48px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-lg font-semibold focus:outline-none focus:border-amber-400"
-                        />
-                    </div>
-                </div>
-            )}
-
-            {/* LANGKAH 2: PENGERTIAN */}
-            {step === 2 && (
-                <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/65 border border-white/20 p-6 flex flex-row items-center gap-6">
-                    <div className="w-1/2 h-full rounded-2xl bg-black/35 border border-white/15 flex flex-col items-center justify-center p-4">
-                        <ShapeElementsDiagram levelId={levelId} activeElement="sisi" />
-                        <span className="text-xl font-extrabold text-sky-300 mt-1">
-                            {material.name} {m.codeName}
-                        </span>
-                    </div>
-                    <div className="w-1/2 space-y-4">
-                        <span className="inline-block px-4 py-1.5 rounded-full bg-sky-400/20 border border-sky-300/50 text-sky-200 text-lg font-extrabold">
-                            Pengertian {material.name}
-                        </span>
-                        <p className="text-2xl font-extrabold text-white leading-snug">
-                            {m.step2.definition}
-                        </p>
-                        <p className="text-lg text-white/80 font-semibold">{m.step2.note}</p>
-                    </div>
-                </div>
-            )}
-
-            {/* LANGKAH 3: UNSUR-UNSUR */}
-            {step === 3 && (
-                <div className="flex-1 min-h-0 flex flex-row gap-4">
-                    <div className="w-5/12 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col items-center justify-center">
-                        <ShapeElementsDiagram levelId={levelId} activeElement={activeElId} />
-                        <span className="text-lg font-extrabold text-amber-200 mt-1">
-                            {material.name} {m.codeName}
-                        </span>
-                    </div>
-
-                    <div className="w-7/12 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4">
-                        <div className="grid grid-cols-3 gap-2.5">
-                            {m.step3.elements.map((el) => (
-                                <button
-                                    key={el.id}
-                                    type="button"
-                                    onClick={() => {
-                                        setActiveElId(el.id)
-                                        playSound('click', muted)
-                                    }}
-                                    className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg active:scale-95 ${
-                                        activeElId === el.id
-                                            ? 'bg-amber-400 text-slate-950 border-white'
-                                            : 'bg-white/10 text-white border-white/20'
-                                    }`}
-                                >
-                                    {el.label} ({el.count})
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="flex-1 min-h-0 rounded-2xl bg-white/10 border border-white/20 p-4 flex flex-col justify-center gap-3">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-2xl font-extrabold text-amber-300">{activeEl.label}</h3>
-                                <span className="px-4 py-1 rounded-full bg-sky-400/25 text-sky-100 text-lg font-extrabold">
-                                    Jumlah: {activeEl.count}
-                                </span>
-                            </div>
-
-                            <div className="flex flex-wrap gap-2">
-                                {activeEl.list.map((item) => (
-                                    <span
-                                        key={item}
-                                        className="px-3 py-1 rounded-lg bg-slate-950/70 border border-white/20 text-lg font-extrabold text-white"
+                        <div className="space-y-2 shrink-0">
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-lg font-extrabold text-white drop-shadow">
+                                    Yuk pilih jawaban yang paling pas (kamu boleh coba ulang!):
+                                </p>
+                                {selectedStep1Detail && selectedStep1Detail.explanation && !showStep1Popup && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowStep1Popup(true)}
+                                        className="px-3 py-1 rounded-lg border border-amber-300/60 bg-amber-500/25 backdrop-blur-sm text-amber-200 text-sm font-extrabold active:scale-95"
                                     >
-                                        {item}
-                                    </span>
+                                        Lihat Penjelasan
+                                    </button>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-3 gap-3">
+                                {step1Options.map((opt) => {
+                                    const isPicked = currentGuess === opt.label
+                                    let btnStyle = 'bg-white/10 backdrop-blur-md text-white border-white/30 hover:bg-white/20 hover:border-amber-300/75'
+                                    if (isPicked && opt.isCorrect) {
+                                        btnStyle = 'bg-emerald-500/90 text-slate-950 border-emerald-200 shadow-lg'
+                                    } else if (isPicked && !opt.isCorrect) {
+                                        btnStyle = 'bg-rose-500/90 text-white border-rose-200 shadow-lg'
+                                    }
+
+                                    return (
+                                        <button
+                                            key={opt.label}
+                                            type="button"
+                                            onClick={() => handleStep1Pick(opt)}
+                                            className={`min-h-[54px] px-4 py-2 rounded-xl border-2 text-lg font-extrabold flex items-center justify-center gap-2 text-center leading-tight active:scale-95 transition-all shadow-md ${btnStyle}`}
+                                        >
+                                            {isPicked && (
+                                                opt.isCorrect
+                                                    ? <CheckCircle2 className="w-5 h-5 shrink-0" />
+                                                    : <XCircle className="w-5 h-5 shrink-0" />
+                                            )}
+                                            <span>{opt.label}</span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Popup Penjelasan Melayang Glassmorphism Langkah 1 */}
+                        {showStep1Popup && selectedStep1Detail && selectedStep1Detail.explanation && (
+                            <div
+                                role="dialog"
+                                aria-label="Penjelasan jawaban"
+                                className={`absolute bottom-[88px] left-1/2 z-30 w-[92%] max-w-[780px] -translate-x-1/2 rounded-2xl border-2 p-4 backdrop-blur-xl shadow-2xl ${selectedStep1Detail.isCorrect
+                                        ? 'bg-emerald-950/85 border-emerald-300/80 text-emerald-50'
+                                        : 'bg-amber-950/88 border-amber-300/80 text-amber-50'
+                                    }`}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        {selectedStep1Detail.isCorrect ? (
+                                            <CheckCircle2 className="w-6 h-6 text-emerald-300 shrink-0 mt-0.5" />
+                                        ) : (
+                                            <XCircle className="w-6 h-6 text-amber-300 shrink-0 mt-0.5" />
+                                        )}
+                                        <div className="max-h-[150px] overflow-y-auto pr-1 text-lg font-bold leading-snug">
+                                            {selectedStep1Detail.explanation}
+                                        </div>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowStep1Popup(false)}
+                                        aria-label="Tutup penjelasan"
+                                        className="rounded-lg border border-white/25 bg-white/10 p-1.5 text-white hover:bg-white/20 shrink-0 active:scale-95"
+                                    >
+                                        <X className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* LANGKAH 2: PENGERTIAN */}
+                {step === 2 && (
+                    <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-6 flex flex-row items-center gap-6 overflow-hidden">
+                        <div className="w-1/2 h-full rounded-2xl bg-slate-950/40 backdrop-blur-sm border border-white/20 flex flex-col items-center justify-center p-4 shadow-inner">
+                            <ShapeElementsDiagram levelId={levelId} activeElement="sisi" />
+                            <span className="text-xl font-extrabold text-sky-300 mt-1">
+                                {material.name} {m.codeName}
+                            </span>
+                        </div>
+                        <div className="w-1/2 space-y-4 overflow-y-auto max-h-full pr-1">
+                            <span className="inline-block px-4 py-1.5 rounded-full bg-sky-400/25 backdrop-blur-sm border border-sky-300/50 text-sky-100 text-lg font-extrabold shadow">
+                                Pengertian {material.name}
+                            </span>
+                            <p className="text-2xl font-extrabold text-white leading-snug">
+                                {m.step2.definition}
+                            </p>
+                            <p className="text-lg text-white/90 font-semibold">{m.step2.note}</p>
+                        </div>
+                    </div>
+                )}
+
+                {/* LANGKAH 3: UNSUR-UNSUR */}
+                {step === 3 && (
+                    <div className="flex-1 min-h-0 flex flex-row gap-4 overflow-hidden">
+                        <div className="w-5/12 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-4 flex flex-col items-center justify-center">
+                            <ShapeElementsDiagram levelId={levelId} activeElement={activeElId} />
+                            <span className="text-lg font-extrabold text-amber-200 mt-1">
+                                {material.name} {m.codeName}
+                            </span>
+                        </div>
+
+                        <div className="w-7/12 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-5 flex flex-col justify-between gap-4 overflow-hidden">
+                            <div className="grid grid-cols-3 gap-2.5 shrink-0">
+                                {m.step3.elements.map((el) => (
+                                    <button
+                                        key={el.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setActiveElId(el.id)
+                                            playSound('click', muted)
+                                        }}
+                                        className={`min-h-[48px] px-3 rounded-xl border-2 font-extrabold text-lg active:scale-95 transition ${activeElId === el.id
+                                                ? 'bg-amber-400 text-slate-950 border-white shadow-md'
+                                                : 'bg-white/10 backdrop-blur-sm text-white border-white/25 hover:bg-white/20'
+                                            }`}
+                                    >
+                                        {el.label} ({el.count})
+                                    </button>
                                 ))}
                             </div>
 
-                            <p className="text-lg font-semibold text-white/90">{activeEl.desc}</p>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* LANGKAH 4: SIFAT-SIFAT + PEMBANDING + PILAH CONTOH */}
-            {step === 4 && (
-                <div className="flex-1 min-h-0 flex flex-row gap-4">
-                    <div className="w-5/12 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                        <div className="space-y-2.5">
-                            <h3 className="text-2xl font-extrabold text-sky-300">
-                                Sifat-Sifat {material.name}
-                            </h3>
-                            {m.step4.properties.map((prop) => (
-                                <div
-                                    key={prop}
-                                    className="rounded-xl bg-white/10 px-4 py-2.5 text-lg font-bold text-white flex items-center gap-2"
-                                >
-                                    <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
-                                    <span>{prop}</span>
+                            <div className="flex-1 min-h-0 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/25 shadow-lg p-4 flex flex-col justify-center gap-3 overflow-y-auto">
+                                <div className="flex items-center justify-between">
+                                    <h3 className="text-2xl font-extrabold text-amber-300">{activeEl.label}</h3>
+                                    <span className="px-4 py-1 rounded-full bg-sky-400/25 border border-sky-300/45 text-sky-100 text-lg font-extrabold">
+                                        Jumlah: {activeEl.count}
+                                    </span>
                                 </div>
-                            ))}
-                        </div>
-                        <div className="rounded-xl bg-indigo-500/20 border border-indigo-300/50 px-4 py-3 text-lg font-extrabold text-indigo-100">
-                            {m.step4.comparison}
+
+                                <div className="flex flex-wrap gap-2">
+                                    {activeEl.list.map((item) => (
+                                        <span
+                                            key={item}
+                                            className="px-3 py-1 rounded-lg bg-slate-950/55 backdrop-blur-sm border border-white/25 text-lg font-extrabold text-white"
+                                        >
+                                            {item}
+                                        </span>
+                                    ))}
+                                </div>
+
+                                <p className="text-lg font-semibold text-white/95">{activeEl.desc}</p>
+                            </div>
                         </div>
                     </div>
+                )}
 
-                    <div className="w-7/12 rounded-2xl bg-slate-950/65 border border-white/20 p-4 flex flex-col justify-between gap-3">
-                        <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-xl font-extrabold text-amber-300">
-                                Pilah: {material.name} atau Bukan?
-                            </h3>
-                            {Object.keys(sortedMap).length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={handleRetryStep4}
-                                    className="min-h-[42px] px-3.5 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-base flex items-center gap-1.5 active:scale-95"
-                                >
-                                    <RotateCcw className="w-4 h-4" />
-                                    <span>Coba Lagi dari Awal</span>
-                                </button>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-2 gap-3">
-                            {m.step4.examplesSort.map((item) => {
-                                const done = sortedMap[item.id] === true
-                                return (
+                {/* LANGKAH 4: SIFAT-SIFAT + PEMBANDING + PILAH CONTOH */}
+                {step === 4 && (
+                    <div className="flex-1 min-h-0 flex flex-row gap-4 overflow-hidden">
+                        <div className="w-5/12 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-4 flex flex-col justify-between gap-3 overflow-y-auto">
+                            <div className="space-y-2.5">
+                                <h3 className="text-2xl font-extrabold text-sky-300">
+                                    Sifat-Sifat {material.name}
+                                </h3>
+                                {m.step4.properties.map((prop) => (
                                     <div
-                                        key={item.id}
-                                        className={`rounded-xl border-2 p-3 flex flex-col justify-between gap-2 ${
-                                            done
-                                                ? 'bg-emerald-500/20 border-emerald-400/70'
-                                                : 'bg-white/10 border-white/20'
-                                        }`}
+                                        key={prop}
+                                        className="rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-2.5 text-lg font-bold text-white flex items-center gap-2 shadow"
                                     >
-                                        <div className="flex items-center gap-2.5">
-                                            <RealObjectSvg id={item.icon} />
-                                            <span className="text-lg font-extrabold text-white">
-                                                {item.name}
-                                            </span>
-                                        </div>
-                                        {done ? (
-                                            <span className="inline-flex items-center gap-1.5 text-lg font-extrabold text-emerald-200">
-                                                <CheckCircle2 className="w-5 h-5" />
-                                                {item.isExample ? 'Contoh' : 'Bukan'}
-                                            </span>
-                                        ) : (
-                                            <div className="grid grid-cols-2 gap-2">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleSortPick(item, true)}
-                                                    className="min-h-[48px] rounded-xl bg-sky-400 text-slate-950 font-extrabold text-lg active:scale-95"
-                                                >
-                                                    Contoh
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleSortPick(item, false)}
-                                                    className="min-h-[48px] rounded-xl bg-white/20 text-white font-extrabold text-lg active:scale-95"
-                                                >
-                                                    Bukan
-                                                </button>
-                                            </div>
-                                        )}
+                                        <CheckCircle2 className="w-5 h-5 text-emerald-300 shrink-0" />
+                                        <span>{prop}</span>
                                     </div>
-                                )
-                            })}
+                                ))}
+                            </div>
+                            <div className="rounded-xl bg-indigo-500/25 backdrop-blur-sm border border-indigo-300/50 px-4 py-3 text-lg font-extrabold text-indigo-100 shadow">
+                                {m.step4.comparison}
+                            </div>
                         </div>
-                        <div className="rounded-xl bg-black/35 border border-white/15 px-4 py-2 text-lg font-semibold text-amber-100">
-                            {sortFeedback || 'Ketuk "Contoh" atau "Bukan" pada keempat benda di atas.'}
-                        </div>
-                    </div>
-                </div>
-            )}
 
-            {/* LANGKAH 5: JARING-JARING */}
-            {step === 5 && (
-                levelId === 1 ? (
-                    <CubeExplorePanel
-                        material={material}
-                        color={color}
-                        savedState={savedState.explore || {}}
-                        onUpdateState={handleExploreUpdate}
-                        muted={muted}
-                    />
-                ) : (
-                    <RegionExplorePanel
-                        levelId={levelId}
-                        color={color}
-                        muted={muted}
-                    />
-                )
-            )}
-
-            {/* LANGKAH 6: LUAS PERMUKAAN & VOLUME */}
-            {step === 6 && (
-                levelId === 1 ? (
-                    <CubeDiscoverPanel
-                        material={material}
-                        currentGuess={currentGuess}
-                        alreadyDone={alreadyDiscovered}
-                        savedState={savedState.discover || {}}
-                        onUpdateState={handleDiscoverUpdate}
-                        activeSection={discoverSection}
-                        onChangeSection={setDiscoverSection}
-                        muted={muted}
-                        onAllComplete={() => onDiscoverComplete?.()}
-                    />
-                ) : (
-                    <RegionDiscoverPanel
-                        levelId={levelId}
-                        material={material}
-                        currentGuess={currentGuess}
-                        alreadyDone={alreadyDiscovered}
-                        savedState={savedState.discover || {}}
-                        onUpdateState={handleDiscoverUpdate}
-                        activeSection={discoverSection}
-                        onChangeSection={setDiscoverSection}
-                        muted={muted}
-                        onAllComplete={() => onDiscoverComplete?.()}
-                    />
-                )
-            )}
-
-            {/* LANGKAH 7: CONTOH MASALAH NYATA */}
-            {step === 7 && (
-                <div className="flex-1 min-h-0 flex flex-row gap-4">
-                    <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-between gap-4">
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="inline-block px-3.5 py-1 rounded-full bg-sky-400/20 text-sky-200 text-lg font-extrabold">
-                                    {m.step7.title}
-                                </span>
-                                {(hasStep7Input || showSolution) && (
+                        <div className="w-7/12 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-4 flex flex-col justify-between gap-3 overflow-hidden">
+                            <div className="flex items-center justify-between gap-2 shrink-0">
+                                <h3 className="text-xl font-extrabold text-amber-300">
+                                    Pilah: {material.name} atau Bukan?
+                                </h3>
+                                {Object.keys(sortedMap).length > 0 && (
                                     <button
                                         type="button"
-                                        onClick={handleRetryStep7}
-                                        className="min-h-[42px] px-3.5 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 font-extrabold text-base flex items-center gap-1.5 active:scale-95"
+                                        onClick={handleRetryStep4}
+                                        className="min-h-[42px] px-3.5 rounded-xl bg-sky-500/30 backdrop-blur-sm border border-sky-300/55 text-sky-100 font-extrabold text-base flex items-center gap-1.5 active:scale-95"
                                     >
                                         <RotateCcw className="w-4 h-4" />
                                         <span>Coba Lagi dari Awal</span>
                                     </button>
                                 )}
                             </div>
-                            <p className="text-xl font-bold text-white leading-snug">{m.step7.story}</p>
-                            <p className="text-2xl font-extrabold text-amber-300">{m.step7.question}</p>
-
-                            <div className="grid grid-cols-2 gap-3 pt-1">
-                                {step7Fields.map((f) => (
-                                    <div key={f.key} className="space-y-1">
-                                        <label className="text-lg font-bold text-white/85">{f.label}</label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            value={step7Vals[f.key] || ''}
-                                            onChange={(e) => handleStep7Change(f.key, e.target.value)}
-                                            placeholder={f.placeholder}
-                                            className="w-full min-h-[48px] px-4 rounded-xl bg-white/10 border-2 border-white/25 text-white text-xl font-extrabold focus:outline-none focus:border-amber-400"
-                                        />
-                                    </div>
-                                ))}
+                            <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 overflow-y-auto pr-0.5">
+                                {m.step4.examplesSort.map((item) => {
+                                    const done = sortedMap[item.id] === true
+                                    return (
+                                        <div
+                                            key={item.id}
+                                            className={`rounded-xl border-2 p-3 flex flex-col justify-between gap-2 backdrop-blur-sm shadow ${done
+                                                    ? 'bg-emerald-500/25 border-emerald-300/75'
+                                                    : 'bg-white/10 border-white/25'
+                                                }`}
+                                        >
+                                            <div className="flex items-center gap-2.5">
+                                                <RealObjectSvg id={item.icon} />
+                                                <span className="text-lg font-extrabold text-white">
+                                                    {item.name}
+                                                </span>
+                                            </div>
+                                            {done ? (
+                                                <span className="inline-flex items-center gap-1.5 text-lg font-extrabold text-emerald-200">
+                                                    <CheckCircle2 className="w-5 h-5" />
+                                                    {item.isExample ? 'Contoh' : 'Bukan'}
+                                                </span>
+                                            ) : (
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSortPick(item, true)}
+                                                        className="min-h-[48px] rounded-xl bg-sky-400 text-slate-950 font-extrabold text-lg active:scale-95 shadow"
+                                                    >
+                                                        Contoh
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSortPick(item, false)}
+                                                        className="min-h-[48px] rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 text-white font-extrabold text-lg active:scale-95"
+                                                    >
+                                                        Bukan
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                            <div className="h-[52px] shrink-0 overflow-y-auto rounded-xl bg-slate-950/45 backdrop-blur-sm border border-white/20 px-4 py-2 text-base font-semibold text-amber-100 flex items-center">
+                                {sortFeedback || 'Ketuk "Contoh" atau "Bukan" pada keempat benda di atas.'}
                             </div>
                         </div>
-
-                        <button
-                            type="button"
-                            disabled={!hasStep7Input}
-                            onClick={() => {
-                                handleStep7Change('showSolution', true)
-                                playSound('correct', muted)
-                            }}
-                            className={`w-full min-h-[52px] rounded-xl font-extrabold text-xl active:scale-95 ${
-                                hasStep7Input
-                                    ? 'bg-emerald-400 text-slate-950'
-                                    : 'bg-white/15 text-white/40 cursor-not-allowed'
-                            }`}
-                        >
-                            Lihat Pembahasan
-                        </button>
                     </div>
+                )}
 
-                    <div className="w-1/2 rounded-2xl bg-slate-950/65 border border-white/20 p-5 flex flex-col justify-center gap-4">
-                        {showSolution ? (
+                {/* LANGKAH 5: JARING-JARING */}
+                {step === 5 && (
+                    levelId === 1 ? (
+                        <CubeExplorePanel
+                            material={material}
+                            color={color}
+                            savedState={savedState.explore || {}}
+                            onUpdateState={handleExploreUpdate}
+                            muted={muted}
+                        />
+                    ) : (
+                        <RegionExplorePanel
+                            levelId={levelId}
+                            color={color}
+                            muted={muted}
+                        />
+                    )
+                )}
+
+                {/* LANGKAH 6: LUAS PERMUKAAN & VOLUME */}
+                {step === 6 && (
+                    levelId === 1 ? (
+                        <CubeDiscoverPanel
+                            material={material}
+                            currentGuess={currentGuess}
+                            alreadyDone={alreadyDiscovered}
+                            savedState={savedState.discover || {}}
+                            onUpdateState={handleDiscoverUpdate}
+                            activeSection={discoverSection}
+                            onChangeSection={setDiscoverSection}
+                            muted={muted}
+                            onAllComplete={() => onDiscoverComplete?.()}
+                        />
+                    ) : (
+                        <RegionDiscoverPanel
+                            levelId={levelId}
+                            material={material}
+                            currentGuess={currentGuess}
+                            alreadyDone={alreadyDiscovered}
+                            savedState={savedState.discover || {}}
+                            onUpdateState={handleDiscoverUpdate}
+                            activeSection={discoverSection}
+                            onChangeSection={setDiscoverSection}
+                            muted={muted}
+                            onAllComplete={() => onDiscoverComplete?.()}
+                        />
+                    )
+                )}
+
+                {/* LANGKAH 7: CONTOH MASALAH NYATA */}
+                {step === 7 && (
+                    <div className="flex-1 min-h-0 flex flex-row gap-4 overflow-hidden">
+                        <div className="w-1/2 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-5 flex flex-col justify-between gap-4 overflow-y-auto">
                             <div className="space-y-3">
-                                <div className="inline-flex items-center gap-2 text-2xl font-extrabold text-emerald-300">
-                                    <Sparkles className="w-6 h-6" />
-                                    <span>Pembahasan</span>
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-block px-3.5 py-1 rounded-full bg-sky-400/25 border border-sky-300/45 text-sky-100 text-lg font-extrabold">
+                                        {m.step7.title}
+                                    </span>
+                                    {(hasStep7Input || showSolution) && (
+                                        <button
+                                            type="button"
+                                            onClick={handleRetryStep7}
+                                            className="min-h-[42px] px-3.5 rounded-xl bg-sky-500/30 backdrop-blur-sm border border-sky-300/55 text-sky-100 font-extrabold text-base flex items-center gap-1.5 active:scale-95"
+                                        >
+                                            <RotateCcw className="w-4 h-4" />
+                                            <span>Coba Lagi dari Awal</span>
+                                        </button>
+                                    )}
                                 </div>
-                                {m.step7.steps.map((s, idx) => (
-                                    <div
-                                        key={idx}
-                                        className="rounded-xl bg-white/10 px-4 py-3 text-xl font-bold text-white"
-                                    >
-                                        {idx + 1}. {s}
-                                    </div>
-                                ))}
-                                <div className="rounded-xl bg-emerald-500/20 border border-emerald-400/50 px-4 py-3 text-xl font-extrabold text-emerald-100">
-                                    {m.step7.conclusion}
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="text-center space-y-2 px-6">
-                                <p className="text-2xl font-extrabold text-white/80">
-                                    Coba hitung dulu!
-                                </p>
-                                <p className="text-lg text-white/65">
-                                    Isi jawabanmu di sebelah kiri, lalu tekan &ldquo;Lihat Pembahasan&rdquo;.
-                                </p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            )}
+                                <p className="text-xl font-bold text-white leading-snug">{m.step7.story}</p>
+                                <p className="text-2xl font-extrabold text-amber-300">{m.step7.question}</p>
 
-            {/* FOOTER NAVIGASI */}
-            <div className="flex items-center justify-between gap-4 bg-black/40 px-4 py-2 rounded-xl shrink-0">
+                                <div className="grid grid-cols-2 gap-3 pt-1">
+                                    {step7Fields.map((f) => (
+                                        <div key={f.key} className="space-y-1">
+                                            <label className="text-lg font-bold text-white/95">{f.label}</label>
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                value={step7Vals[f.key] || ''}
+                                                onChange={(e) => handleStep7Change(f.key, e.target.value)}
+                                                placeholder={f.placeholder}
+                                                className="w-full min-h-[48px] px-4 rounded-xl bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white text-xl font-extrabold focus:outline-none focus:border-amber-400"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                disabled={!hasStep7Input}
+                                onClick={() => {
+                                    handleStep7Change('showSolution', true)
+                                    playSound('correct', muted)
+                                }}
+                                className={`w-full min-h-[52px] rounded-xl font-extrabold text-xl active:scale-95 shrink-0 shadow-lg ${hasStep7Input
+                                        ? 'bg-emerald-400 text-slate-950'
+                                        : 'bg-white/15 border border-white/20 text-white/45 cursor-not-allowed'
+                                    }`}
+                            >
+                                Lihat Pembahasan
+                            </button>
+                        </div>
+
+                        <div className="w-1/2 rounded-2xl bg-slate-950/45 backdrop-blur-md border border-white/25 shadow-xl p-5 flex flex-col justify-center gap-4 overflow-y-auto">
+                            {showSolution ? (
+                                <div className="space-y-3">
+                                    <div className="inline-flex items-center gap-2 text-2xl font-extrabold text-emerald-300">
+                                        <Sparkles className="w-6 h-6" />
+                                        <span>Pembahasan</span>
+                                    </div>
+                                    {m.step7.steps.map((s, idx) => (
+                                        <div
+                                            key={idx}
+                                            className="rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 px-4 py-3 text-xl font-bold text-white shadow"
+                                        >
+                                            {idx + 1}. {s}
+                                        </div>
+                                    ))}
+                                    <div className="rounded-xl bg-emerald-500/25 backdrop-blur-sm border border-emerald-300/60 px-4 py-3 text-xl font-extrabold text-emerald-100 shadow">
+                                        {m.step7.conclusion}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-center space-y-2 px-6">
+                                    <p className="text-2xl font-extrabold text-white/90">
+                                        Coba hitung dulu!
+                                    </p>
+                                    <p className="text-lg text-white/75">
+                                        Isi jawabanmu di sebelah kiri, lalu tekan &ldquo;Lihat Pembahasan&rdquo;.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* FOOTER NAVIGASI (Glassmorphism) */}
+            <div className="relative z-10 flex items-center justify-between gap-4 bg-slate-950/45 backdrop-blur-md border border-white/25 px-4 py-2 rounded-xl shadow-lg shrink-0">
                 <button
                     type="button"
                     onClick={handlePrev}
-                    className="min-h-[48px] px-5 rounded-xl bg-white/20 text-white font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0"
+                    className="min-h-[48px] px-5 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 text-white font-extrabold text-lg flex items-center gap-1.5 hover:bg-white/25 active:scale-95 shrink-0"
                 >
                     <ChevronLeft className="w-5 h-5" />
                     <span>Kembali</span>
@@ -712,11 +801,10 @@ export default function MateriPanel({
                 <button
                     type="button"
                     onClick={handleNext}
-                    className={`min-h-[48px] px-6 rounded-xl font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0 ${
-                        step === 7 && !isModal
+                    className={`min-h-[48px] px-6 rounded-xl font-extrabold text-lg flex items-center gap-1.5 active:scale-95 shrink-0 shadow-lg ${step === 7 && !isModal
                             ? 'bg-emerald-400 text-slate-950'
                             : 'bg-amber-400 text-slate-950'
-                    }`}
+                        }`}
                 >
                     <span>
                         {step === 7
