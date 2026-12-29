@@ -12,12 +12,12 @@ const SPEAKER_TO_ID = {
     'Pak Asep': 'pak_asep',
     'Mbah Darmi': 'mbah_darmi',
     'Bu Lurah': 'bu_lurah',
-    'Slime Kubik': 'monster_1',
-    'Golem Kotak': 'monster_2',
-    'Penjaga Prisma': 'monster_3',
-    'Roh Piramid Tiga': 'monster_4',
-    'Titan Limas': 'monster_5',
-    'Raja Geometri': 'monster_6',
+    'Slime Kubik': 'kubus',
+    'Golem Kotak': 'balok',
+    'Penjaga Prisma': 'prisma',
+    'Roh Piramid Tiga': 'piramid',
+    'Titan Limas': 'limas',
+    'Raja Geometri': 'boss',
 }
 
 function NeutralPortrait({ role, speaker, isTalking }) {
@@ -57,9 +57,8 @@ function NeutralPortrait({ role, speaker, isTalking }) {
 
     return (
         <div
-            className={`mb-8 flex flex-col items-center justify-center rounded-3xl border-2 px-8 py-7 backdrop-blur-md shadow-2xl transition-transform duration-200 ${config.ring} ${
-                isTalking ? 'scale-105' : 'scale-100'
-            }`}
+            className={`mb-8 flex flex-col items-center justify-center rounded-3xl border-2 px-8 py-7 backdrop-blur-md shadow-2xl transition-transform duration-200 ${config.ring} ${isTalking ? 'scale-105' : 'scale-100'
+                }`}
         >
             <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-current/40 bg-slate-950/40">
                 <IconComponent className="h-12 w-12" />

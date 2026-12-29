@@ -11,6 +11,7 @@ export const LEVELS = [
         x: 11,
         y: 41,
         monster: 'Slime Kubik',
+        monsterSprite: 'kubus',
         summary: 'Semua rusuk sama panjang. Pelajari sifat sisi, rusuk, luas permukaan, dan volume kubus.',
         formulas: [
             'Luas Permukaan = 6 × s²',
@@ -28,6 +29,7 @@ export const LEVELS = [
         x: 19,
         y: 33,
         monster: 'Golem Kotak',
+        monsterSprite: 'balok',
         summary: 'Memiliki panjang, lebar, dan tinggi berbeda dengan 6 sisi persegi panjang berpasangan.',
         formulas: [
             'Luas Permukaan = 2 × (p·l + p·t + l·t)',
@@ -45,6 +47,7 @@ export const LEVELS = [
         x: 28,
         y: 48,
         monster: 'Penjaga Prisma',
+        monsterSprite: 'prisma',
         summary: 'Bangun ruang dengan alas dan tutup kongruen serta sisi tegak berbentuk persegi panjang.',
         formulas: [
             'Luas Permukaan = (2 × L alas) + (K alas × t)',
@@ -62,6 +65,7 @@ export const LEVELS = [
         x: 50,
         y: 47,
         monster: 'Roh Piramid Tiga',
+        monsterSprite: 'piramid',
         summary: 'Limas beralas segitiga dengan 3 sisi tegak yang bertemu di satu titik puncak.',
         formulas: [
             'Luas Permukaan = L alas + jumlah L sisi tegak',
@@ -79,6 +83,7 @@ export const LEVELS = [
         x: 76,
         y: 57,
         monster: 'Titan Limas',
+        monsterSprite: 'limas',
         summary: 'Limas beralas segiempat yang kokoh dengan 4 sisi tegak segitiga menuju titik puncak.',
         formulas: [
             'Luas Permukaan = L alas + jumlah L sisi tegak',
@@ -96,6 +101,7 @@ export const LEVELS = [
         x: 52,
         y: 59,
         monster: 'Raja Geometri',
+        monsterSprite: 'boss',
         summary: 'Pertarungan akhir! Selesaikan seluruh tantangan gabungan bangun ruang sisi datar.',
         formulas: [
             'Evaluasi akhir memakai skor terpisah dari poin latihan',

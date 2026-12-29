@@ -39,6 +39,7 @@ import {
     BOSS_PHASES,
     LEVEL_MATERIALS,
 } from './data/materials'
+import BattleArena from './game/BattleArena'
 
 const BASE = import.meta.env.BASE_URL
 
@@ -805,44 +806,26 @@ export default function App() {
 
                         {/* TAHAP 3: TANTANGAN (+ TOMBOL "LIHAT MATERI") */}
                         {phase === 'quiz' && (
-                            <div className="flex-1 min-h-0 flex flex-row gap-4">
-                                <div className="w-1/3 h-full shrink-0 flex flex-col gap-3">
-                                    <div className="flex-1 min-h-0 rounded-2xl bg-slate-950/60 overflow-hidden border border-white/20 flex flex-col">
-                                        <div className="flex-1 min-h-0">
-                                            <ShapeViewer3D shape={activeLevel.shape} color={activeLevel.color} />
-                                        </div>
-                                        <div className="p-2 text-center text-base font-bold text-white/80 bg-black/35">
-                                            Putar model untuk membantu
-                                        </div>
-                                    </div>
-
-                                    {!activeLevel.isBoss && (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setShowMateriModal(true)
-                                                playSound('click', muted)
-                                            }}
-                                            className="min-h-[52px] px-4 rounded-xl bg-sky-400/20 border-2 border-sky-300/60 text-sky-100 font-extrabold text-lg flex items-center justify-center gap-2 active:scale-95 shrink-0"
-                                        >
-                                            <BookOpen className="w-5 h-5" />
-                                            <span>Lihat Materi</span>
-                                        </button>
-                                    )}
-                                </div>
-
-                                <div className="w-2/3 flex-1 min-h-0">
-                                    <MultiQuestionBoard
-                                        questions={activeQuestions}
-                                        scoredMap={scoredQuestions}
-                                        isBoss={activeLevel.isBoss}
-                                        muted={muted}
-                                        onCheckResult={handleCheckQuiz}
-                                        onContinue={() => goToPhase('reflect')}
-                                        continueLabel="Lanjut ke Refleksi"
-                                    />
-                                </div>
-                            </div>
+                            <BattleArena
+                                playerName={playerName || 'Petualang'}
+                                regionTitle={`${activeLevel.region} — ${activeLevel.title}`}
+                                monsterName={activeLevel.monster}
+                                monsterSprite={activeLevel.monsterSprite || 'kubus'}
+                                heroGender={heroGender}
+                                questions={activeQuestions}
+                                hp={hp}
+                                maxHp={maxHp}
+                                score={activeLevel.isBoss ? evalScore : score}
+                                muted={muted}
+                                onToggleMute={toggleMute}
+                                onOpenMateri={!activeLevel.isBoss ? () => {
+                                    setShowMateriModal(true)
+                                    playSound('click', muted)
+                                } : null}
+                                onCheckResult={handleCheckQuiz}
+                                onFinish={() => goToPhase('reflect')}
+                                onBackToMap={() => navigate('map')}
+                            />
                         )}
 
                         {/* TAHAP 4: REFLEKSI */}
