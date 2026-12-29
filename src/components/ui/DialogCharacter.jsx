@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Crown, Sparkles, UserRound, ShieldAlert, Skull } from 'lucide-react'
 
 const EXPRESSIONS = ['idle', 'blink', 'talk1', 'talk2']
+const MONSTER_IDS = new Set(['kubus', 'balok', 'prisma', 'piramid', 'limas', 'boss'])
 const BASE = import.meta.env.BASE_URL
 
 const SPEAKER_TO_ID = {
@@ -84,7 +85,11 @@ export default function DialogCharacter({
     const shouldHide = role === 'narrator'
     const mappedId = SPEAKER_TO_ID[speaker]
     const resolvedId = mappedId || characterId
-    const isAnimated = Boolean(mappedId) || animated
+
+    // Monster & boss hanya punya sprite _idle, _hit, _defeated (tanpa talk/blink)
+    const isMonsterOrBoss =
+        role === 'monster' || role === 'boss' || MONSTER_IDS.has(resolvedId)
+    const isAnimated = !isMonsterOrBoss && (Boolean(mappedId) || animated)
 
     useEffect(() => {
         setImgError(false)
@@ -92,15 +97,21 @@ export default function DialogCharacter({
     }, [resolvedId, role])
 
     useEffect(() => {
-        if (shouldHide || !isAnimated) return
+        if (shouldHide) return
+        if (isMonsterOrBoss) {
+            const img = new Image()
+            img.src = `${BASE}characters/${resolvedId}_idle.webp`
+            return
+        }
+        if (!isAnimated) return
         EXPRESSIONS.forEach((exp) => {
             const img = new Image()
             img.src = `${BASE}characters/${resolvedId}_${exp}.webp`
         })
-    }, [resolvedId, isAnimated, shouldHide])
+    }, [resolvedId, isAnimated, isMonsterOrBoss, shouldHide])
 
     useEffect(() => {
-        if (shouldHide || !isAnimated || !isTalking) {
+        if (shouldHide || isMonsterOrBoss || !isAnimated || !isTalking) {
             setFrame('idle')
             return
         }
@@ -114,10 +125,10 @@ export default function DialogCharacter({
         }, 140)
 
         return () => clearInterval(talkInterval)
-    }, [isTalking, isAnimated, shouldHide])
+    }, [isTalking, isAnimated, isMonsterOrBoss, shouldHide])
 
     useEffect(() => {
-        if (shouldHide || !isAnimated) return
+        if (shouldHide || isMonsterOrBoss || !isAnimated) return
         let blinkTimeout
         let resetTimeout
 
@@ -141,7 +152,7 @@ export default function DialogCharacter({
             clearTimeout(blinkTimeout)
             clearTimeout(resetTimeout)
         }
-    }, [isTalking, isAnimated, shouldHide])
+    }, [isTalking, isAnimated, isMonsterOrBoss, shouldHide])
 
     if (shouldHide) {
         return null
@@ -151,9 +162,17 @@ export default function DialogCharacter({
         return <NeutralPortrait role={role} speaker={speaker} isTalking={isTalking} />
     }
 
-    const src = isAnimated
-        ? `${BASE}characters/${resolvedId}_${frame}.webp`
-        : `${BASE}characters/${resolvedId}.webp`
+    const src = isMonsterOrBoss
+        ? `${BASE}characters/${resolvedId}_idle.webp`
+        : isAnimated
+            ? `${BASE}characters/${resolvedId}_${frame}.webp`
+            : `${BASE}characters/${resolvedId}.webp`
+
+    const talkingEffect = isMonsterOrBoss
+        ? `transition-transform duration-150 ${isTalking ? 'scale-[1.04] -translate-y-1.5' : 'scale-100 translate-y-0'}`
+        : !isAnimated && isTalking
+            ? 'scale-[1.03]'
+            : 'scale-100'
 
     return (
         <img
@@ -161,7 +180,7 @@ export default function DialogCharacter({
             alt={`Karakter ${speaker || resolvedId}`}
             draggable={false}
             onError={() => setImgError(true)}
-            className={`select-none object-contain ${!isAnimated && isTalking ? 'scale-[1.03]' : 'scale-100'} ${className}`}
+            className={`select-none object-contain ${talkingEffect} ${className}`}
         />
     )
 }
