@@ -44,6 +44,26 @@ export const LEVEL_MATERIALS = {
                     'Panjang, lebar, dan tingginya berbeda',
                     'Memiliki sisi melengkung',
                 ],
+                quickAnswerDetails: [
+                    {
+                        label: 'Semua sisinya persegi & sama besar',
+                        isCorrect: true,
+                        explanation:
+                            'Wah, pilihan kamu benar!! Nah, kenapa jawabanmu benar? Karena kubus punya 6 sisi berbentuk persegi yang sama besar, sehingga semua rusuknya sama panjang. Coba amati dadu: sisi mana pun yang di atas, bentuk dan ukurannya tetap sama.',
+                    },
+                    {
+                        label: 'Panjang, lebar, dan tingginya berbeda',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah semua sisinya persegi & sama besar karena pada kubus, panjang = lebar = tinggi. Pilihanmu belum tepat karena ukuran yang berbeda-beda itu ciri balok, misalnya kotak sepatu.',
+                    },
+                    {
+                        label: 'Memiliki sisi melengkung',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah semua sisinya persegi & sama besar karena semua sisi kubus itu datar. Pilihanmu belum tepat karena sisi melengkung ada pada benda seperti kaleng (tabung) atau bola.',
+                    },
+                ],
                 placeholder: 'Tulis jawaban singkatmu (tidak dinilai)...',
             },
             step2: {
@@ -155,6 +175,40 @@ export const LEVEL_MATERIALS = {
                 { id: 'sepatu', icon: 'sepatu', name: 'Kotak Sepatu', isExample: false, reason: 'Rusuknya berbeda ukuran (balok).' },
                 { id: 'kaleng', icon: 'kaleng', name: 'Kaleng Minuman', isExample: false, reason: 'Bersisi lengkung (tabung).' },
             ],
+            situationQuiz: [
+                {
+                    id: 'k_kado',
+                    icon: 'wrap',
+                    title: 'Membungkus kotak kado berbentuk kubus',
+                    answer: 'lp',
+                    correctText: 'Benar! Membungkus seluruh sisi luar kotak kado berarti mencari bahan penutup = Luas Permukaan (LP = 6 × s²).',
+                    wrongText: 'Kurang tepat nih. Membungkus itu menutupi bagian luar/sisi-sisinya, bukan mengisi ruang di dalam. Jadi yang dicari adalah Luas Permukaan.',
+                },
+                {
+                    id: 'k_bak',
+                    icon: 'water',
+                    title: 'Mengisi bak mandi kubus dengan air',
+                    answer: 'vol',
+                    correctText: 'Benar! Air mengisi seluruh ruang di bagian dalam bak mandi, jadi yang dicari adalah Volume (V = s³).',
+                    wrongText: 'Kurang tepat nih. Mengisi air itu menghitung seberapa banyak ruang di dalam bak, jadi yang dicari adalah Volume.',
+                },
+                {
+                    id: 'k_cat',
+                    icon: 'paint',
+                    title: 'Mengecat seluruh sisi peti kubus',
+                    answer: 'lp',
+                    correctText: 'Benar! Cat menempel pada permukaan luar keenam sisi peti kubus, jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Cat hanya melapisi permukaan luar sisi peti, bukan mengisi bagian dalamnya. Jadi jawabannya Luas Permukaan.',
+                },
+                {
+                    id: 'k_gula',
+                    icon: 'cubes',
+                    title: 'Menghitung banyak gula batu kubus yang muat dalam toples kubus',
+                    answer: 'vol',
+                    correctText: 'Benar! Menghitung berapa banyak gula batu yang muat di dalam toples berarti menghitung kapasitas ruang = Volume.',
+                    wrongText: 'Kurang tepat nih. Gula batu ditumpuk memenuhi bagian dalam toples, jadi yang dicari adalah Volume.',
+                },
+            ],
         },
         reflectPrompt: 'Jelaskan ciri kubus serta beda luas permukaan dan volume dengan kalimatmu sendiri.',
     },
@@ -190,6 +244,26 @@ export const LEVEL_MATERIALS = {
                     'Rusuk balok tidak harus sama panjang',
                     'Semua sisi balok segitiga',
                     'Balok tidak punya titik sudut',
+                ],
+                quickAnswerDetails: [
+                    {
+                        label: 'Rusuk balok tidak harus sama panjang',
+                        isCorrect: true,
+                        explanation:
+                            'Wah, pilihan kamu benar!! Nah, kenapa jawabanmu benar? Karena pada balok, ukuran panjang, lebar, dan tingginya boleh berbeda selama 3 pasang sisi yang berhadapan tetap berbentuk persegi panjang dan sama besar.',
+                    },
+                    {
+                        label: 'Semua sisi balok segitiga',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah rusuk balok tidak harus sama panjang karena keenam sisi balok berbentuk persegi panjang (atau persegi). Pilihanmu belum tepat karena bangun yang semua sisinya segitiga adalah limas segitiga.',
+                    },
+                    {
+                        label: 'Balok tidak punya titik sudut',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah rusuk balok tidak harus sama panjang karena balok tetap punya 8 titik sudut di pertemuan tiga rusuknya. Pilihanmu belum tepat karena benda tanpa titik sudut adalah bangun lengkung seperti bola.',
+                    },
                 ],
                 placeholder: 'Tulis jawaban singkatmu (tidak dinilai)...',
             },
@@ -301,6 +375,40 @@ export const LEVEL_MATERIALS = {
                 relationVisual: 'kubus_balok',
                 relationText: 'Kubus adalah balok khusus saat p = l = t.',
             },
+            situationQuiz: [
+                {
+                    id: 'b_kardus',
+                    icon: 'wrap',
+                    title: 'Membungkus seluruh kardus sepatu berbentuk balok dengan kertas',
+                    answer: 'lp',
+                    correctText: 'Benar! Kertas membungkus 3 pasang sisi luar balok, jadi yang dicari adalah Luas Permukaan (LP = 2(pl + pt + lt)).',
+                    wrongText: 'Kurang tepat nih. Kertas hanya menutupi bagian luar kardus, jadi yang dicari adalah Luas Permukaan.',
+                },
+                {
+                    id: 'b_bak',
+                    icon: 'water',
+                    title: 'Menghitung banyak air (liter) yang muat di bak mandi balok Dika',
+                    answer: 'vol',
+                    correctText: 'Benar! Banyak air di dalam bak dihitung memakai kapasitas ruang = Volume (V = p × l × t, lalu 1 liter = 1.000 cm³).',
+                    wrongText: 'Kurang tepat nih. Air mengisi ruang bagian dalam bak mandi Dika, jadi yang dicari adalah Volume.',
+                },
+                {
+                    id: 'b_lemari',
+                    icon: 'paint',
+                    title: 'Mengecat seluruh permukaan luar lemari kayu berbentuk balok',
+                    answer: 'lp',
+                    correctText: 'Benar! Cat melapisi permukaan sisi-sisi luar lemari, sehingga yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Mengecat hanya menutup bagian permukaan luarnya saja, jadi jawabannya Luas Permukaan.',
+                },
+                {
+                    id: 'b_peti',
+                    icon: 'cubes',
+                    title: 'Menghitung banyak kotak sabun kecil yang muat dalam peti balok',
+                    answer: 'vol',
+                    correctText: 'Benar! Banyak barang yang muat di dalam peti menunjukkan isi ruang = Volume.',
+                    wrongText: 'Kurang tepat nih. Kotak sabun mengisi ruang di dalam peti, bukan melapisi bagian luarnya. Jadi jawabannya Volume.',
+                },
+            ],
         },
         reflectPrompt: 'Jelaskan ciri balok dan hubungannya dengan kubus memakai kalimatmu sendiri.',
     },
@@ -336,6 +444,26 @@ export const LEVEL_MATERIALS = {
                     'Punya 2 ujung segitiga yang sama',
                     'Semua sisinya berbentuk persegi',
                     'Memiliki satu titik puncak',
+                ],
+                quickAnswerDetails: [
+                    {
+                        label: 'Punya 2 ujung segitiga yang sama',
+                        isCorrect: true,
+                        explanation:
+                            'Wah, pilihan kamu benar!! Nah, kenapa jawabanmu benar? Karena prisma segitiga selalu punya alas dan tutup berbentuk segitiga yang kongruen dan sejajar, lalu dihubungkan oleh 3 sisi tegak berbentuk persegi panjang.',
+                    },
+                    {
+                        label: 'Semua sisinya berbentuk persegi',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah punya 2 ujung segitiga yang sama karena tenda memiliki sepasang sisi segitiga sejajar dan 3 sisi tegak persegi panjang. Pilihanmu belum tepat karena bangun yang semua sisinya persegi itu kubus.',
+                    },
+                    {
+                        label: 'Memiliki satu titik puncak',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah punya 2 ujung segitiga yang sama karena prisma tidak meruncing ke satu titik, melainkan punya alas dan tutup sejajar. Pilihanmu belum tepat karena bangun dengan satu titik puncak adalah limas atau kerucut.',
+                    },
                 ],
                 placeholder: 'Tulis jawaban singkatmu (tidak dinilai)...',
             },
@@ -441,6 +569,40 @@ export const LEVEL_MATERIALS = {
                 relationVisual: 'prisma_kubus',
                 relationText: 'Kubus dan balok juga termasuk prisma (prisma segiempat).',
             },
+            situationQuiz: [
+                {
+                    id: 'p_kain',
+                    icon: 'wrap',
+                    title: 'Menghitung luas kain untuk membuat tenda prisma segitiga Pak Asep',
+                    answer: 'lp',
+                    correctText: 'Benar! Kain menutupi bagian sisi luar tenda (2 segitiga + sisi tegak), jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Kain dipakai untuk menutup permukaan luar tenda, jadi yang dicari adalah Luas Permukaan.',
+                },
+                {
+                    id: 'p_ruang',
+                    icon: 'water',
+                    title: 'Menghitung banyak udara/ruang di dalam tenda prisma segitiga',
+                    answer: 'vol',
+                    correctText: 'Benar! Kapasitas ruang di dalam tenda dihitung menggunakan Volume (V = L alas × t).',
+                    wrongText: 'Kurang tepat nih. Udara mengisi seluruh ruang dalam tenda, jadi yang dicari adalah Volume.',
+                },
+                {
+                    id: 'p_cokelat',
+                    icon: 'paint',
+                    title: 'Membungkus seluruh permukaan kotak cokelat prisma segitiga',
+                    answer: 'lp',
+                    correctText: 'Benar! Kertas pembungkus menempel pada semua sisi luar kemasan, jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Membungkus berarti menutup sisi-sisi luar kemasan, jadi jawabannya Luas Permukaan.',
+                },
+                {
+                    id: 'p_talang',
+                    icon: 'cubes',
+                    title: 'Menghitung banyak air yang memenuhi wadah berbentuk prisma segitiga',
+                    answer: 'vol',
+                    correctText: 'Benar! Air mengisi penuh bagian dalam wadah prisma segitiga, jadi yang dicari adalah Volume.',
+                    wrongText: 'Kurang tepat nih. Air mengisi ruang bagian dalam wadah, bukan melapisi bagian luarnya. Jadi jawabannya Volume.',
+                },
+            ],
         },
         reflectPrompt: 'Jelaskan cara menentukan alas dan tinggi prisma segitiga meski posisinya rebah.',
     },
@@ -475,6 +637,26 @@ export const LEVEL_MATERIALS = {
                     'Sisi tegaknya segitiga bertemu di puncak',
                     'Punya alas dan tutup sejajar',
                     'Semua sisinya berbentuk persegi panjang',
+                ],
+                quickAnswerDetails: [
+                    {
+                        label: 'Sisi tegaknya segitiga bertemu di puncak',
+                        isCorrect: true,
+                        explanation:
+                            'Wah, pilihan kamu benar!! Nah, kenapa jawabanmu benar? Karena limas segitiga punya 1 alas segitiga dan 3 sisi tegak segitiga yang miring naik hingga bertemu di satu titik puncak (T).',
+                    },
+                    {
+                        label: 'Punya alas dan tutup sejajar',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah sisi tegaknya segitiga bertemu di puncak karena limas tidak punya tutup. Pilihanmu belum tepat karena bangun yang punya alas dan tutup sejajar adalah prisma.',
+                    },
+                    {
+                        label: 'Semua sisinya berbentuk persegi panjang',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah sisi tegaknya segitiga bertemu di puncak karena keempat sisi limas segitiga berbentuk segitiga. Pilihanmu belum tepat karena bangun yang semua sisinya persegi panjang adalah balok.',
+                    },
                 ],
                 placeholder: 'Tulis jawaban singkatmu (tidak dinilai)...',
             },
@@ -580,6 +762,40 @@ export const LEVEL_MATERIALS = {
                 relationVisual: 'limas_prisma',
                 relationText: 'Limas punya 1 alas & 1 puncak; prisma punya alas & tutup.',
             },
+            situationQuiz: [
+                {
+                    id: 'ls_kertas',
+                    icon: 'wrap',
+                    title: 'Menghitung kertas hias untuk melapisi 4 sisi lampion limas segitiga Mbah Darmi',
+                    answer: 'lp',
+                    correctText: 'Benar! Kertas melapisi seluruh sisi luar lampion, jadi yang dicari adalah Luas Permukaan (LP = L alas + Σ L sisi tegak).',
+                    wrongText: 'Kurang tepat nih. Kertas hias hanya menutupi sisi luar lampion, jadi yang dicari adalah Luas Permukaan.',
+                },
+                {
+                    id: 'ls_pasir',
+                    icon: 'water',
+                    title: 'Menghitung banyak pasir yang mengisi penuh cetakan limas segitiga',
+                    answer: 'vol',
+                    correctText: 'Benar! Pasir mengisi ruang di dalam cetakan limas, jadi yang dicari adalah Volume (V = 1/3 × L alas × t).',
+                    wrongText: 'Kurang tepat nih. Pasir mengisi bagian dalam cetakan, jadi jawabannya Volume.',
+                },
+                {
+                    id: 'ls_cat',
+                    icon: 'paint',
+                    title: 'Mengecat seluruh 4 sisi segitiga pada hiasan piramida segitiga',
+                    answer: 'lp',
+                    correctText: 'Benar! Cat hanya melapisi permukaan luar keempat sisi segitiga, jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Cat melapisi bagian luar permukaan bangun, bukan mengisi isinya. Jadi jawabannya Luas Permukaan.',
+                },
+                {
+                    id: 'ls_air',
+                    icon: 'cubes',
+                    title: 'Menghitung banyak air dalam wadah limas segitiga sebelum dituang ke prisma',
+                    answer: 'vol',
+                    correctText: 'Benar! Banyak air yang tertampung di dalam wadah adalah Volume (ingat: 3 kali tuangan limas = 1 prisma).',
+                    wrongText: 'Kurang tepat nih. Air yang dituang mengisi bagian dalam wadah, jadi jawabannya Volume.',
+                },
+            ],
         },
         reflectPrompt: 'Jelaskan ciri limas segitiga dan bedanya dengan prisma segitiga memakai kalimatmu sendiri.',
     },
@@ -614,6 +830,26 @@ export const LEVEL_MATERIALS = {
                     'Alasnya segiempat dan 4 sisi tegak',
                     'Alasnya segitiga dan 3 sisi tegak',
                     'Tidak memiliki titik puncak',
+                ],
+                quickAnswerDetails: [
+                    {
+                        label: 'Alasnya segiempat dan 4 sisi tegak',
+                        isCorrect: true,
+                        explanation:
+                            'Wah, pilihan kamu benar!! Nah, kenapa jawabanmu benar? Karena nama limas mengikuti bentuk alasnya. Pada limas segiempat, alasnya memiliki 4 sisi sehingga ada 4 sisi tegak berbentuk segitiga yang bertemu di satu puncak.',
+                    },
+                    {
+                        label: 'Alasnya segitiga dan 3 sisi tegak',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah alasnya segiempat dan 4 sisi tegak karena jumlah sisi tegak limas sama dengan jumlah sisi alasnya. Pilihanmu belum tepat karena itu adalah ciri limas segitiga.',
+                    },
+                    {
+                        label: 'Tidak memiliki titik puncak',
+                        isCorrect: false,
+                        explanation:
+                            'Yaahh, jawabanmu kurang tepat nih. Jawaban yang tepat adalah alasnya segiempat dan 4 sisi tegak karena semua sisi tegak limas selalu bertemu di 1 titik puncak (T). Pilihanmu belum tepat karena bangun tanpa satu titik puncak contohnya kubus, balok, atau prisma.',
+                    },
                 ],
                 placeholder: 'Tulis jawaban singkatmu (tidak dinilai)...',
             },
@@ -726,6 +962,40 @@ export const LEVEL_MATERIALS = {
                 relationVisual: 'limas3_vs_4',
                 relationText: 'Alas segitiga → Limas Segitiga; alas segiempat → Limas Segiempat.',
             },
+            situationQuiz: [
+                {
+                    id: 'l4_genteng',
+                    icon: 'wrap',
+                    title: 'Menghitung luas genteng untuk menutup 4 sisi atap limas segiempat balai desa',
+                    answer: 'lp',
+                    correctText: 'Benar! Genteng menutupi permukaan luar sisi miring atap (pakai tinggi sisi tegak), jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Genteng dipasang di permukaan luar atap, jadi yang dicari adalah Luas Permukaan.',
+                },
+                {
+                    id: 'l4_udara',
+                    icon: 'water',
+                    title: 'Menghitung banyak ruang/udara di bawah atap limas segiempat',
+                    answer: 'vol',
+                    correctText: 'Benar! Ruang di dalam limas dihitung memakai tinggi tegak lurus (tinggi limas) = Volume (V = 1/3 × L alas × t).',
+                    wrongText: 'Kurang tepat nih. Udara mengisi ruang di dalam limas, jadi jawabannya Volume.',
+                },
+                {
+                    id: 'l4_bungkus',
+                    icon: 'paint',
+                    title: 'Membungkus miniatur piramida segiempat dengan kertas emas',
+                    answer: 'lp',
+                    correctText: 'Benar! Kertas emas melapisi permukaan luar miniatur piramida, jadi yang dicari adalah Luas Permukaan.',
+                    wrongText: 'Kurang tepat nih. Kertas hanya menutup bagian permukaan luarnya saja, jadi jawabannya Luas Permukaan.',
+                },
+                {
+                    id: 'l4_wadah',
+                    icon: 'cubes',
+                    title: 'Menghitung banyak air yang muat di dalam wadah limas segiempat terbalik',
+                    answer: 'vol',
+                    correctText: 'Benar! Banyak air yang muat di dalam wadah limas menunjukkan kapasitas isi = Volume.',
+                    wrongText: 'Kurang tepat nih. Air mengisi ruang bagian dalam wadah, bukan melapisi sisi luarnya. Jadi jawabannya Volume.',
+                },
+            ],
         },
         reflectPrompt: 'Jelaskan beda tinggi limas dan tinggi sisi tegak serta cara menamai limas dengan bahasamu sendiri.',
     },
