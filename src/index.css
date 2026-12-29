@@ -80,3 +80,42 @@ body,
 .animate-lock-burst {
   animation: lockBurst 1.05s ease-out forwards;
 }
+
+@keyframes battle-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px) rotate(-1deg); }
+  40% { transform: translateX(8px) rotate(1deg); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes float-damage {
+  0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+  20% { opacity: 1; transform: translateY(-6px) scale(1.1); }
+  80% { opacity: 1; transform: translateY(-28px) scale(1); }
+  100% { opacity: 0; transform: translateY(-45px) scale(0.95); }
+}
+
+@keyframes beam-shoot {
+  0% { opacity: 0; transform: scaleX(0); transform-origin: left center; }
+  30% { opacity: 1; transform: scaleX(1); transform-origin: left center; }
+  100% { opacity: 0; transform: scaleX(1.05); transform-origin: right center; }
+}
+
+@keyframes idle-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-battle-shake {
+  animation: battle-shake 0.35s ease-in-out;
+}
+.animate-float-damage {
+  animation: float-damage 0.9s ease-out forwards;
+}
+.animate-beam-shoot {
+  animation: beam-shoot 0.45s ease-out forwards;
+}
+.animate-idle-bob {
+  animation: idle-bob 2.6s ease-in-out infinite;
+}
