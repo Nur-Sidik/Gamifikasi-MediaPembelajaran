@@ -119,3 +119,29 @@ body,
 .animate-idle-bob {
   animation: idle-bob 2.6s ease-in-out infinite;
 }
+/* Glassmorphism otomatis untuk seluruh panel Langkah 1-7 (termasuk Langkah 5 & 6) */
+.materi-glass-stage [class*="bg-slate-950/65"],
+.materi-glass-stage [class*="bg-slate-950/60"],
+.materi-glass-stage [class*="bg-slate-950/75"] {
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+.materi-glass-stage [class*="bg-black/35"],
+.materi-glass-stage [class*="bg-black/30"],
+.materi-glass-stage [class*="bg-black/40"] {
+  background-color: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.materi-glass-stage [class*="bg-white/10"] {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
