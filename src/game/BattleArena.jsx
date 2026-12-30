@@ -9,6 +9,7 @@ import {
     X,
     Sparkles,
     AlertCircle,
+    Info,
 } from 'lucide-react'
 import IndicatorHud from '../components/ui/IndicatorHud'
 import HeartBar from '../components/ui/HeartBar'
@@ -47,6 +48,14 @@ const resolveIndicatorId = (q) => {
     return INDICATOR_TEXT_TO_ID[q?.indicator] || 1
 }
 
+// Indikator yang sudah dipelajari di tahap Materi (tidak diuji di 3 soal duel wilayah 1-5)
+// otomatis tercentang agar siswa melihat progres lengkap 1-5.
+const getInitialCompletedPkIds = (levelId, questions = []) => {
+    if (levelId >= 6) return []
+    const testedIds = new Set(questions.map((q) => resolveIndicatorId(q)))
+    return PK_INDICATORS.map((p) => p.id).filter((id) => !testedIds.has(id))
+}
+
 export default function BattleArena({
     levelId = 1,
     playerName = 'Petualang',
@@ -82,7 +91,8 @@ export default function BattleArena({
     const [attempt, setAttempt] = useState(0)
     const [timeLeft, setTimeLeft] = useState(30)
 
-    // Popup melayang glassmorphism: null | { type: 'hint' | 'wrong', title: string, text: string }
+    // Popup melayang glassmorphism:
+    // null | { type: 'hint' | 'wrong' | 'pk', title: string, text: string, example?: string, badge?: string, pkId?: number }
     const [popup, setPopup] = useState(null)
 
     const [heroPose, setHeroPose] = useState('ready')
@@ -90,7 +100,9 @@ export default function BattleArena({
     const [showBeam, setShowBeam] = useState(false)
     const [floatingText, setFloatingText] = useState(null)
     const [shakeArena, setShakeArena] = useState(false)
-    const [completedPkIds, setCompletedPkIds] = useState([])
+    const [completedPkIds, setCompletedPkIds] = useState(() =>
+        getInitialCompletedPkIds(levelId, questions)
+    )
     const [kbSignals, setKbSignals] = useState({
         senang: false,
         tertarik: false,
@@ -117,7 +129,7 @@ export default function BattleArena({
         setPopup(null)
         setHeroPose('ready')
         setMonsterPose('idle')
-        setCompletedPkIds([])
+        setCompletedPkIds(getInitialCompletedPkIds(levelId, questions))
     }, [levelId, monsterSprite, questions])
 
     const currentIntro = introLines[introIdx] || introLines[0]
@@ -149,6 +161,7 @@ export default function BattleArena({
     const activePkId = resolveIndicatorId(activeQ)
     const activePk = PK_INDICATORS.find((p) => p.id === activePkId) || PK_INDICATORS[0]
     const answerIdx = activeQ?.answerIndex ?? activeQ?.correctIndex ?? 0
+    const testedInThisBattle = new Set(questions.map((q) => resolveIndicatorId(q)))
 
     const heroSprites = {
         ready: `${BASE}characters/${heroGender}_ready.webp`,
@@ -188,6 +201,35 @@ export default function BattleArena({
         sfx.click()
         setIntroDone(true)
         setTimeLeft(30)
+    }
+
+    const handleSelectIndicator = (item) => {
+        sfx.click()
+        setKbSignals((prev) => ({ ...prev, perhatian: true }))
+
+        if (popup?.type === 'pk' && popup.pkId === item.id) {
+            setPopup(null)
+            return
+        }
+
+        const isDone = completedPkIds.includes(item.id)
+        const inBattle = testedInThisBattle.has(item.id)
+        const statusBadge = isDone
+            ? inBattle
+                ? '✓ Selesai di Tantangan'
+                : '✓ Dipelajari di Tahap Materi'
+            : item.id === activePkId
+                ? 'Sedang Diuji Sekarang'
+                : 'Akan Diuji di Soal Berikutnya'
+
+        setPopup({
+            type: 'pk',
+            pkId: item.id,
+            title: `Indikator PK ${item.id}: ${item.full}`,
+            badge: statusBadge,
+            text: item.desc,
+            example: item.example,
+        })
     }
 
     const handleToggleHint = () => {
@@ -325,12 +367,13 @@ export default function BattleArena({
 
             {/* Container Utama Terkunci */}
             <div
-                className={`relative z-10 flex h-full w-full flex-col justify-between overflow-hidden p-3 gap-1.5 ${shakeArena ? 'animate-battle-shake' : ''
-                    }`}
+                className={`relative z-10 flex h-full w-full flex-col justify-between overflow-hidden p-3 gap-1.5 ${
+                    shakeArena ? 'animate-battle-shake' : ''
+                }`}
             >
                 {/* Top HUD (Glassmorphism) — terkunci shrink-0 */}
                 <div className="flex items-start justify-between gap-3 shrink-0">
-                    <div className="rounded-2xl border border-white/25 bg-slate-950/50 px-3.5 py-2 backdrop-blur-md shadow-lg">
+                    <div className="rounded-2xl border border-white/25 bg-slate-950/50 px-3.5 py-2 backdrop-blur-md shadow-lg shrink-0">
                         <div className="text-base font-extrabold text-amber-200 leading-tight">
                             {playerName || 'Petualang'} • Kelas IX
                         </div>
@@ -343,6 +386,8 @@ export default function BattleArena({
                     <IndicatorHud
                         activePkId={activePkId}
                         completedPkIds={completedPkIds}
+                        selectedPkId={popup?.type === 'pk' ? popup.pkId : null}
+                        onSelectIndicator={handleSelectIndicator}
                         rmePhase={activeQ?.rmePhase || 'Use of Context & Models'}
                     />
 
@@ -384,8 +429,9 @@ export default function BattleArena({
                             src={heroSprites[heroPose]}
                             alt="Hero"
                             draggable={false}
-                            className={`h-[250px] w-auto object-contain origin-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${heroPose === 'ready' ? 'animate-idle-bob' : ''
-                                }`}
+                            className={`h-[250px] w-auto object-contain origin-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${
+                                heroPose === 'ready' ? 'animate-idle-bob' : ''
+                            }`}
                         />
                     </div>
 
@@ -398,8 +444,9 @@ export default function BattleArena({
                     {floatingText && (
                         <div className="pointer-events-none absolute left-1/2 top-[22%] z-20 -translate-x-1/2 text-center animate-float-damage">
                             <div
-                                className={`text-5xl font-black drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] ${floatingText.type === 'hit' ? 'text-amber-300' : 'text-rose-400'
-                                    }`}
+                                className={`text-5xl font-black drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] ${
+                                    floatingText.type === 'hit' ? 'text-amber-300' : 'text-rose-400'
+                                }`}
                             >
                                 {floatingText.text}
                             </div>
@@ -433,8 +480,9 @@ export default function BattleArena({
                                 src={monsterSprites[monsterPose]}
                                 alt={monsterName}
                                 draggable={false}
-                                className={`h-[245px] w-auto object-contain origin-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${monsterPose === 'idle' ? 'animate-idle-bob' : ''
-                                    }`}
+                                className={`h-[245px] w-auto object-contain origin-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.65)] ${
+                                    monsterPose === 'idle' ? 'animate-idle-bob' : ''
+                                }`}
                             />
                         </div>
                     </div>
@@ -461,13 +509,15 @@ export default function BattleArena({
                         )}
 
                         <div
-                            className={`flex items-center justify-between gap-2 shrink-0 ${showIntroPortrait ? 'pl-[164px]' : ''
-                                }`}
+                            className={`flex items-center justify-between gap-2 shrink-0 ${
+                                showIntroPortrait ? 'pl-[164px]' : ''
+                            }`}
                         >
                             <div className="flex items-center gap-2.5">
                                 <span
-                                    className={`px-3 py-0.5 rounded-full text-sm font-extrabold ${ROLE_BADGES[currentIntro.role] || 'bg-amber-400 text-slate-950'
-                                        }`}
+                                    className={`px-3 py-0.5 rounded-full text-sm font-extrabold ${
+                                        ROLE_BADGES[currentIntro.role] || 'bg-amber-400 text-slate-950'
+                                    }`}
                                 >
                                     {currentIntro.speaker}
                                 </span>
@@ -486,8 +536,9 @@ export default function BattleArena({
                         </div>
 
                         <div
-                            className={`flex items-end justify-between gap-4 min-h-0 flex-1 pt-2 ${showIntroPortrait ? 'pl-[164px]' : ''
-                                }`}
+                            className={`flex items-end justify-between gap-4 min-h-0 flex-1 pt-2 ${
+                                showIntroPortrait ? 'pl-[164px]' : ''
+                            }`}
                         >
                             <p className="text-xl font-bold text-white leading-snug max-h-[82px] overflow-y-auto pr-1 flex-1">
                                 &ldquo;{introTyped}&rdquo;
@@ -495,10 +546,11 @@ export default function BattleArena({
                             <button
                                 type="button"
                                 onClick={handleNextIntro}
-                                className={`min-h-[48px] px-6 rounded-xl font-extrabold text-lg flex items-center gap-2 shrink-0 shadow-lg active:scale-95 ${isLastIntro && !isIntroTyping
+                                className={`min-h-[48px] px-6 rounded-xl font-extrabold text-lg flex items-center gap-2 shrink-0 shadow-lg active:scale-95 ${
+                                    isLastIntro && !isIntroTyping
                                         ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-slate-950'
                                         : 'bg-white/20 border border-white/30 text-white hover:bg-white/30'
-                                    }`}
+                                }`}
                             >
                                 {isLastIntro && !isIntroTyping ? (
                                     <>
@@ -542,10 +594,11 @@ export default function BattleArena({
                                                     sfx.click()
                                                     setSelected(idx)
                                                 }}
-                                                className={`rounded-xl border px-3 py-1.5 text-left backdrop-blur-sm transition-all active:scale-95 ${selected === idx
+                                                className={`rounded-xl border px-3 py-1.5 text-left backdrop-blur-sm transition-all active:scale-95 ${
+                                                    selected === idx
                                                         ? 'border-amber-300 bg-amber-400/30 shadow-md'
                                                         : 'border-white/20 bg-white/10 hover:border-cyan-300/70'
-                                                    }`}
+                                                }`}
                                             >
                                                 <div className="text-[11px] font-black text-amber-300 leading-none">
                                                     {String.fromCharCode(65 + idx)}.
@@ -572,10 +625,11 @@ export default function BattleArena({
                                 <button
                                     type="button"
                                     onClick={handleToggleHint}
-                                    className={`rounded-xl border py-2 text-sm font-bold backdrop-blur-sm transition ${popup?.type === 'hint'
+                                    className={`rounded-xl border py-2 text-sm font-bold backdrop-blur-sm transition ${
+                                        popup?.type === 'hint'
                                             ? 'border-amber-300 bg-indigo-700/80 text-white'
                                             : 'border-indigo-300/45 bg-indigo-900/55 text-indigo-100 hover:bg-indigo-800/70'
-                                        }`}
+                                    }`}
                                 >
                                     ✨ Petunjuk Peri Lila
                                 </button>
@@ -643,29 +697,46 @@ export default function BattleArena({
                 )}
             </div>
 
-            {/* Popup Melayang Glassmorphism (Petunjuk / Umpan Balik Salah) — TIDAK menggeser layout */}
-            {popup && introDone && !isVictory && (
+            {/* Popup Melayang Glassmorphism (PK 1-5 / Petunjuk / Umpan Balik Salah) — TIDAK menggeser layout */}
+            {popup && (
                 <div
                     role="dialog"
                     aria-label={popup.title}
-                    className={`absolute bottom-[228px] left-1/2 z-30 w-[92%] max-w-[700px] -translate-x-1/2 rounded-2xl border p-3.5 backdrop-blur-xl shadow-2xl ${popup.type === 'hint'
-                            ? 'border-indigo-300/60 bg-indigo-950/80 text-indigo-50'
-                            : 'border-amber-300/70 bg-amber-950/85 text-amber-50'
-                        }`}
+                    className={`absolute left-1/2 z-30 w-[92%] max-w-[700px] -translate-x-1/2 rounded-2xl border p-3.5 backdrop-blur-xl shadow-2xl ${
+                        popup.type === 'pk'
+                            ? 'top-[92px] border-cyan-300/65 bg-slate-950/88 text-white'
+                            : popup.type === 'hint'
+                                ? 'bottom-[228px] border-indigo-300/60 bg-indigo-950/80 text-indigo-50'
+                                : 'bottom-[228px] border-amber-300/70 bg-amber-950/85 text-amber-50'
+                    }`}
                 >
                     <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
-                            {popup.type === 'hint' ? (
+                            {popup.type === 'pk' ? (
+                                <Info className="w-5 h-5 text-cyan-300 shrink-0 mt-0.5" />
+                            ) : popup.type === 'hint' ? (
                                 <Sparkles className="w-5 h-5 text-cyan-300 shrink-0 mt-0.5" />
                             ) : (
                                 <AlertCircle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" />
                             )}
                             <div className="min-w-0">
-                                <div className="text-sm font-extrabold uppercase tracking-wide text-amber-300">
-                                    {popup.title}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-sm font-extrabold uppercase tracking-wide text-amber-300">
+                                        {popup.title}
+                                    </span>
+                                    {popup.badge && (
+                                        <span className="rounded-full border border-cyan-300/50 bg-cyan-500/20 px-2.5 py-0.5 text-[11px] font-bold text-cyan-100">
+                                            {popup.badge}
+                                        </span>
+                                    )}
                                 </div>
-                                <div className="mt-1 max-h-[120px] overflow-y-auto pr-1 text-base font-semibold leading-snug">
-                                    {popup.text}
+                                <div className="mt-1 max-h-[120px] overflow-y-auto pr-1 text-base font-semibold leading-snug space-y-1.5">
+                                    <p>{popup.text}</p>
+                                    {popup.example && (
+                                        <p className="text-sm font-semibold text-cyan-200">
+                                            {popup.example}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
